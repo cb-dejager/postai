@@ -290,9 +290,15 @@ export const stripeCreditGrants = pgTable(
 
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id", { length: 50 }).primaryKey().default("default"),
+  openaiApiKey: text("openai_api_key"),
+  openaiModel: varchar("openai_model", { length: 100 }).default("gpt-4o"),
+  openaiVerifiedAt: timestamp("openai_verified_at", { withTimezone: true }),
   stripePublishableKey: varchar("stripe_publishable_key", { length: 255 }),
   stripeSecretKey: text("stripe_secret_key"),
   stripeWebhookSecret: text("stripe_webhook_secret"),
+  stripeVerifiedAt: timestamp("stripe_verified_at", { withTimezone: true }),
+  stripeWebhookVerifiedAt: timestamp("stripe_webhook_verified_at", { withTimezone: true }),
+  smtpVerifiedAt: timestamp("smtp_verified_at", { withTimezone: true }),
   smtpHost: varchar("smtp_host", { length: 255 }),
   smtpPort: integer("smtp_port").default(587),
   smtpSecure: boolean("smtp_secure").default(false),

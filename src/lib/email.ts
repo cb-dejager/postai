@@ -4,6 +4,7 @@ import {
   isProduction,
   ProviderNotConfiguredError,
 } from "@/lib/provider-errors";
+import { isProviderRecentlyVerified } from "@/lib/system-settings";
 
 /**
  * Server-only SMTP helper for email delivery of a generated print PDF.
@@ -57,6 +58,9 @@ export async function sendPdfEmail(
     );
     return { demo: true };
   }
+
+  if (isProduction() && !isProviderRecentlyVerified(s.smtpVerifiedAt))
+    throw new ProviderNotConfiguredError("smtp");
 
   const transporter = nodemailer.createTransport({
     host: s.smtpHost,

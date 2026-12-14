@@ -1,10 +1,31 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
-import { generateLetterFromDocument } from "../src/lib/letters/ai";
-import { fillFormFromDocument } from "../src/lib/letters/forms";
+import { after, afterEach, before, describe, it } from "node:test";
 import { ProviderNotConfiguredError } from "../src/lib/provider-errors";
 
 const env = process.env as Record<string, string | undefined>;
+const previousDatabaseUrl = env.DATABASE_URL;
+let generateLetterFromDocument: typeof import("../src/lib/letters/ai").generateLetterFromDocument;
+let fillFormFromDocument: typeof import("../src/lib/letters/forms").fillFormFromDocument;
+let isProviderRecentlyVerified: typeof import("../src/lib/system-settings").isProviderRecentlyVerified;
+
+before(async () => {
+  // The tested fail-closed paths only need settings lookup to return no row.
+  // A local unreachable URL lets the module initialize without requiring a real DB.
+  env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:1/test";
+  const [ai, forms, settings] = await Promise.all([
+    import("../src/lib/letters/ai"),
+    import("../src/lib/letters/forms"),
+    import("../src/lib/system-settings"),
+  ]);
+  generateLetterFromDocument = ai.generateLetterFromDocument;
+  fillFormFromDocument = forms.fillFormFromDocument;
+  isProviderRecentlyVerified = settings.isProviderRecentlyVerified;
+});
+
+after(() => {
+  if (previousDatabaseUrl === undefined) delete env.DATABASE_URL;
+  else env.DATABASE_URL = previousDatabaseUrl;
+});
 const previousNodeEnv = env.NODE_ENV;
 const previousOpenAiKey = env.OPENAI_API_KEY;
 
@@ -33,6 +54,15 @@ const document = {
 };
 
 describe("production AI provider behavior", () => {
+  it("accepts only a recent, non-future provider verification timestamp", () => {
+    const now = Date.now();
+    assert.equal(isProviderRecentlyVerified(new Date(now - 60_000).toISOString()), true);
+    assert.equal(isProviderRecentlyVerified(new Date(now - 31 * 24 * 60 * 60 * 1000).toISOString()), false);
+    assert.equal(isProviderRecentlyVerified(new Date(now + 60_000).toISOString()), false);
+    assert.equal(isProviderRecentlyVerified("not-a-date"), false);
+    assert.equal(isProviderRecentlyVerified(null), false);
+  });
+
   it("does not return a sample letter when OpenAI is unconfigured", async () => {
     env.NODE_ENV = "production";
     delete env.OPENAI_API_KEY;

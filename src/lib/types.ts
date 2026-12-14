@@ -168,7 +168,16 @@ export interface SessionUser {
 }
 
 export interface SystemSettingsDto {
+  openaiConfigured: boolean;
+  openaiApiKeyMasked: string;
+  openaiModel: string;
+  openaiVerifiedAt: string | null;
   stripeConfigured: boolean;
+  stripeLiveMode: boolean;
+  stripeWebhookConfigured: boolean;
+  stripeVerifiedAt: string | null;
+  stripeWebhookVerifiedAt: string | null;
+  smtpVerifiedAt: string | null;
   stripePublishableKey: string;
   stripeSecretKeyMasked: string;
   stripeWebhookSecretMasked: string;

@@ -22,6 +22,7 @@ import {
 import { fulfillmentIssue } from "@/lib/letters/preflight";
 import { checkoutSchema } from "@/lib/validation";
 import { isProduction } from "@/lib/provider-errors";
+import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +53,18 @@ export async function POST(req: Request) {
     return apiError("demo_checkout_disabled", 403);
   }
   const baseUrl = appBaseUrl(req);
-  const resolvedStripe = await resolveStripe();
-  if (isProduction() && !resolvedStripe)
-    return apiError("payments_not_configured", 503);
-  // In development only, the explicitly shared demo account uses test-mode actions.
-  const stripe = user.email === "demo@postai.app" ? null : resolvedStripe;
+  const [resolvedStripe, settings] = await Promise.all([resolveStripe(), getResolvedSettings()]);
+  const paymentsReady = Boolean(
+    resolvedStripe &&
+      settings.stripeSecretKey?.startsWith("sk_live_") &&
+      settings.stripeWebhookSecret &&
+      isProviderRecentlyVerified(settings.stripeVerifiedAt) &&
+      isProviderRecentlyVerified(settings.stripeWebhookVerifiedAt),
+  );
+  if (isProduction() && !paymentsReady)
+    return apiError("payments_not_ready", 503);
+  // Simulated checkout exists only for local development, never in production.
+  const stripe = !isProduction() && user.email === "demo@postai.app" ? null : resolvedStripe;
   const locale = await stripeLocale();
 
   try {

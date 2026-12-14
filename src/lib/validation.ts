@@ -159,6 +159,8 @@ export const checkoutSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const systemSettingsUpdateSchema = z.object({
+  openaiApiKey: z.string().trim().max(1000).optional(),
+  openaiModel: z.string().trim().min(1).max(100).optional(),
   stripePublishableKey: z.string().trim().max(255).optional(),
   stripeSecretKey: z.string().trim().max(1000).optional(),
   stripeWebhookSecret: z.string().trim().max(1000).optional(),

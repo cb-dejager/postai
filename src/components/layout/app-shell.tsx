@@ -25,6 +25,7 @@ import { AgendaProvider, useAgenda } from "@/components/agenda/agenda-provider";
 import { AgendaEditor } from "@/components/agenda/deadline-editor";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { ReadinessNotice } from "@/components/layout/readiness-notice";
 import { BrandMark } from "@/components/layout/marketing-shell";
 import { api, clearFallbackSessionToken } from "@/lib/api-client";
 import { formatMoney, PRO_PRICE_CENTS } from "@/lib/pricing";
@@ -236,7 +237,10 @@ function Workspace({ user, children }: { user: SessionUser; children: ReactNode 
       ) : null}
 
       <div className="lg:pl-72">
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+          <ReadinessNotice />
+          {children}
+        </main>
       </div>
     </div>
   );

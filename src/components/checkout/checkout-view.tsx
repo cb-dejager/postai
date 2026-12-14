@@ -25,17 +25,19 @@ export function CheckoutView({
   initialProfileId,
   cancelled,
   demoMode,
+  paymentsReady,
   plan,
 }: {
   initialLetterId?: string;
   initialProfileId?: string;
   cancelled: boolean;
   demoMode: boolean;
+  paymentsReady: boolean;
   plan?: PlanType;
 }) {
   const { t, locale } = useI18n();
   const appUser = useAppUser();
-  const simulated = demoMode || appUser?.email === "demo@postai.app";
+  const simulated = demoMode;
   const activePlan: PlanType = plan ?? appUser?.plan ?? "free";
   const toast = useToast();
   const router = useRouter();
@@ -122,10 +124,16 @@ export function CheckoutView({
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">{t("checkout.cancelled")}</div>
       ) : null}
 
+      {!paymentsReady ? (
+        <div role="alert" className="flex items-start gap-3 rounded-[1.2rem] border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-950">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{locale === "de" ? "Zahlungen sind noch nicht verfügbar: erforderlich sind ein Live-Stripe-Schlüssel (sk_live_), Webhook-Einstellungen und ein signiertes Testereignis. Verwalten Sie dies unter " : "Betalingen zijn nog niet beschikbaar: een live Stripe-sleutel (sk_live_), webhook-instellingen en een ondertekend testevent zijn vereist. Beheer dit via "}<Link className="font-semibold underline underline-offset-2" href="/admin#stripe">{locale === "de" ? "Systemeinstellungen → Stripe" : "Systeeminstellingen → Stripe"}</Link>{locale === "de" ? ". Es wird keine echte Zahlung gestartet, bevor die Prüfung erfolgreich ist." : ". Er wordt geen echte betaling gestart voordat de controle slaagt."}</span>
+        </div>
+      ) : null}
       {simulated ? (
         <div className="flex items-start gap-3 rounded-[1.2rem] border border-[#6f42ec29] bg-[#f5f3ff] px-5 py-4 text-sm text-ink-2">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-          {t("checkout.demoBanner")}
+          {locale === "de" ? "Demokonto: Dies ist ausschließlich eine lokale Beispielzahlung und keine echte Zahlung." : "Demo-account: dit is uitsluitend een lokale voorbeeldbetaling en geen echte betaling."}
         </div>
       ) : null}
 
@@ -264,7 +272,7 @@ export function CheckoutView({
                   variant="primary"
                   size="lg"
                   loading={paying === "pro"}
-                  disabled={paying !== null}
+                  disabled={paying !== null || (!paymentsReady && !simulated)}
                   onClick={subscribe}
                   className="shrink-0"
                 >
@@ -357,7 +365,7 @@ export function CheckoutView({
               variant="accent"
               className="w-full"
               loading={paying === "letter"}
-              disabled={!selected || !!issue || !profileReady || paying !== null}
+              disabled={!selected || !!issue || !profileReady || paying !== null || (!paymentsReady && !simulated)}
               onClick={pay}
               icon={<Lock className="h-4 w-4" aria-hidden="true" />}
             >

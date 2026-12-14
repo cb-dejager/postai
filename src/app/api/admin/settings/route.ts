@@ -38,6 +38,7 @@ export async function PATCH(req: Request) {
   const cleaned: Record<string, unknown> = { ...data, updatedAt: now };
   try {
     for (const key of [
+      "openaiApiKey",
       "stripeSecretKey",
       "stripeWebhookSecret",
       "smtpPass",
@@ -53,6 +54,15 @@ export async function PATCH(req: Request) {
   } catch {
     return apiError("settings_encryption_not_configured", 503);
   }
+
+  if ("openaiApiKey" in cleaned || data.openaiModel !== undefined)
+    cleaned.openaiVerifiedAt = null;
+  if (["stripeSecretKey", "stripeWebhookSecret", "stripePublishableKey"].some((key) => key in cleaned)) {
+    cleaned.stripeVerifiedAt = null;
+    cleaned.stripeWebhookVerifiedAt = null;
+  }
+  if (["smtpHost", "smtpPort", "smtpSecure", "smtpUser", "smtpPass", "mailFrom"].some((key) => key in cleaned))
+    cleaned.smtpVerifiedAt = null;
 
   await db
     .insert(systemSettings)

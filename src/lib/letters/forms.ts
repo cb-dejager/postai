@@ -4,6 +4,7 @@ import {
   isProduction,
   ProviderNotConfiguredError,
 } from "@/lib/provider-errors";
+import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
@@ -215,8 +216,10 @@ function buildDemoForm(
 export async function fillFormFromDocument(
   input: FillFormInput,
 ): Promise<{ form: FilledForm; demo: boolean }> {
-  const apiKey = input.demoAccount ? undefined : process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  const settings = await getResolvedSettings();
+  const apiKey = input.demoAccount && !isProduction() ? undefined : settings.openaiApiKey;
+  const openaiReady = Boolean(apiKey) && (!isProduction() || isProviderRecentlyVerified(settings.openaiVerifiedAt));
+  if (!openaiReady) {
     if (isProduction()) throw new ProviderNotConfiguredError("openai");
     const hash = createHash("sha256")
       .update(input.document.buffer)
@@ -236,7 +239,7 @@ export async function fillFormFromDocument(
       : { type: "image_url", image_url: { url: dataUrl, detail: "high" } };
 
   const completion = await client.chat.completions.parse({
-    model: process.env.OPENAI_MODEL || "gpt-4o",
+    model: settings.openaiModel,
     temperature: 0.2,
     store: false,
     response_format: fillResponseFormat,

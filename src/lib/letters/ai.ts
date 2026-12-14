@@ -8,6 +8,7 @@ import { zodResponseFormat } from "openai/helpers/zod";
 import { readDeadlinePhrase } from "@/lib/agenda/source";
 import type { DeadlineHint } from "@/lib/agenda/types";
 import { z } from "zod";
+import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
 
 /**
  * Server-only OpenAI integration. Reads the uploaded photo/PDF with gpt-4o and returns
@@ -298,8 +299,10 @@ export async function generateLetterFromDocument(
   demo: boolean;
   deadlineHint: DeadlineHint | null;
 }> {
-  const apiKey = input.demoAccount ? undefined : process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  const settings = await getResolvedSettings();
+  const apiKey = input.demoAccount && !isProduction() ? undefined : settings.openaiApiKey;
+  const openaiReady = Boolean(apiKey) && (!isProduction() || isProviderRecentlyVerified(settings.openaiVerifiedAt));
+  if (!openaiReady) {
     if (isProduction()) throw new ProviderNotConfiguredError("openai");
     const sample = examples.get(
       createHash("sha256").update(input.document.buffer).digest("hex"),
@@ -323,7 +326,7 @@ export async function generateLetterFromDocument(
       : { type: "image_url", image_url: { url: dataUrl, detail: "high" } };
 
   const completion = await client.chat.completions.parse({
-    model: process.env.OPENAI_MODEL || "gpt-4o",
+    model: settings.openaiModel,
     temperature: 0.2,
     store: false,
     response_format: responseFormat,

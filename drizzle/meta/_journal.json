@@ -8,6 +8,13 @@
       "when": 1797214422978,
       "tag": "0000_large_jean_grey",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797222252997,
+      "tag": "0001_nebulous_the_watchers",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
+import { db } from "@/db";
+import { systemSettings } from "@/db/schema";
 import { apiError } from "@/lib/api";
 import {
   applyCheckoutSession,
@@ -7,7 +9,7 @@ import {
   markOrderFailed,
   resolveStripe,
 } from "@/lib/payments";
-import { getResolvedSettings } from "@/lib/system-settings";
+import { getResolvedSettings, invalidateSettingsCache } from "@/lib/system-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -62,5 +64,20 @@ export async function POST(req: Request) {
     return apiError("generic", 500);
   }
 
+  const readinessEventTypes = new Set([
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
+    "checkout.session.expired",
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ]);
+  if (readinessEventTypes.has(event.type)) {
+    const verifiedAt = new Date();
+    await db.insert(systemSettings).values({ id: "default", stripeWebhookVerifiedAt: verifiedAt })
+      .onConflictDoUpdate({ target: systemSettings.id, set: { stripeWebhookVerifiedAt: verifiedAt } });
+    invalidateSettingsCache();
+  }
   return NextResponse.json({ received: true });
 }

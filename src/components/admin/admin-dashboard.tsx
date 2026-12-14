@@ -31,6 +31,31 @@ export function AdminDashboard({ hasSession }: { hasSession: boolean }) {
 
   // Do not rerun the auth request on language changes or replace an active login with an old 401.
   useEffect(() => {
+    let scrollTimer: number | undefined;
+    const selectSettingsFromHash = () => {
+      const hash = window.location.hash;
+      if (!["#openai", "#stripe", "#smtp"].includes(hash)) return;
+      setAdminTab("settings");
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    };
+    selectSettingsFromHash();
+    window.addEventListener("hashchange", selectSettingsFromHash);
+    return () => {
+      window.removeEventListener("hashchange", selectSettingsFromHash);
+      window.clearTimeout(scrollTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view.screen !== "open" || adminTab !== "settings") return;
+    const target = window.location.hash.slice(1);
+    if (!["openai", "stripe", "smtp"].includes(target)) return;
+    const timer = window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    return () => window.clearTimeout(timer);
+  }, [view.screen, adminTab]);
+
+  useEffect(() => {
     if (!hasSession && !attempt && !adminToken.get()) return;
     const controller = new AbortController();
     const { signal } = controller;
