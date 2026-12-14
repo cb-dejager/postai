@@ -38,6 +38,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: "3000"
@@ -88,7 +90,6 @@ services:
     logging: *default-logging
 
   migrate:
-    profiles: [manual-migration]
     build:
       context: .
       dockerfile: Dockerfile
