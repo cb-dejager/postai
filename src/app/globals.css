@@ -91,6 +91,8 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizelegibility;
     min-height: 100vh;
+    min-height: 100svh;
+    padding-bottom: env(safe-area-inset-bottom);
     overflow-x: hidden;
   }
 
@@ -124,7 +126,7 @@
 .site-header-shell {
   background: #f8f7f4db;
   border-bottom: 1px solid #16151a0f;
-  padding: 0.7rem 0;
+  padding: max(0.7rem, env(safe-area-inset-top)) 0 0.7rem;
   -webkit-backdrop-filter: blur(16px) saturate(1.15);
   backdrop-filter: blur(16px) saturate(1.15);
 }

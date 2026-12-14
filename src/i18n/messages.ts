@@ -21,6 +21,7 @@ export const messages = {
   ...agendaMessages,
   // ── Common ────────────────────────────────────────────────
   "common.appName": { nl: "PostAI", de: "PostAI" },
+  "app.offline": { nl: "Je bent offline. Opgeslagen pagina’s met persoonlijke gegevens worden niet offline bewaard.", de: "Sie sind offline. Seiten mit persönlichen Daten werden nicht offline gespeichert." },
   "common.save": { nl: "Opslaan", de: "Speichern" },
   "common.saving": { nl: "Opslaan…", de: "Speichern…" },
   "common.cancel": { nl: "Annuleren", de: "Abbrechen" },

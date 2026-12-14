@@ -43,8 +43,8 @@ export default async function LegalPage() {
             </li>
             <li>
               {isDe
-                ? "Mandantenprofile, Briefe & Bestellungen: werden verschlüsselt übertragen und in PostgreSQL gespeichert, geschützt durch httpOnly-Sitzungen."
-                : "Cliëntprofielen, brieven en bestellingen: worden beveiligd opgeslagen in PostgreSQL, afgeschermd met httpOnly-sessiecookies."}
+                ? "Notwendige Speicherung: PostAI verwendet die httpOnly-Sitzungscookies für Anmeldung/Sicherheit und einen Sprach-Cookie für Ihre Spracheinstellung. Es gibt keine Analyse- oder Marketing-Cookies. Die App speichert keine Briefe oder Kontodaten offline."
+                : "Noodzakelijke opslag: PostAI gebruikt httpOnly-sessiecookies voor inloggen en beveiliging en een taalcookie voor je taalkeuze. Er zijn geen analytics- of marketingcookies. Brieven en accountgegevens worden niet offline opgeslagen."}
             </li>
             <li>
               {isDe
