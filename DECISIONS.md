@@ -14,7 +14,11 @@
 
 - Production must not treat absent Stripe credentials as a successful payment, absent SMTP as delivered e-mail, or absent OpenAI as a real answer for non-demo users.
 - Test/demo flows must be unmistakably isolated and must never mutate real orders, credits, or live financial state.
-- Production integration secrets belong in protected runtime configuration. Admin UI database storage of Stripe/SMTP secrets requires an explicit secure-at-rest decision before those fields are used with live credentials.
+- Production integration secrets belong in protected runtime configuration. Admin-entered Stripe/SMTP secrets are now stored with AES-256-GCM encryption and require a stable `POSTAI_SETTINGS_ENCRYPTION_KEY`; plaintext legacy values are rejected in production. The owner must back up the key securely before enabling these fields with live credentials.
+
+## 2026-12-02 — Clearly label recreated demo-form assets
+
+- The supplied source did not contain image files referenced by the built-in Mieterselbstauskunft flow and its tests. A locally created synthetic form preview and generic test fixture now fill those missing files. The form is watermarked and described as synthetic/non-official; never imply it is an authentic landlord or government form. User-uploaded forms remain on their existing path.
 
 ## Pending owner confirmation
 

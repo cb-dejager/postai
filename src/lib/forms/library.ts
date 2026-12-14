@@ -48,8 +48,8 @@ export const BUILT_IN_FORMS: BuiltInForm[] = [
     country: "DE",
     name: de("Mieterselbstauskunft", "Mieterselbstauskunft"),
     description: de(
-      "De standaard zelfverklaring die verhuurders in Duitsland vragen. Wordt 100% in originele opmaak ingevuld.",
-      "Die übliche Selbstauskunft für Vermieter. Wird 100% im Original-Layout ausgefüllt.",
+      "Synthetisch demonstratieformulier, geen officieel document. Echte uploads behouden hun eigen formulierindeling.",
+      "Synthetische Demoansicht, kein offizielles Formular. Hochgeladene Dokumente behalten ihr eigenes Layout.",
     ),
     title: de("Freiwillige Mieterselbstauskunft", "Freiwillige Mieterselbstauskunft"),
     imagePath: "/images/sample-mieterselbstauskunft.png",

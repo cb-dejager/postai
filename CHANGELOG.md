@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Disposable PostgreSQL integration validation and demo asset repair (local only)
+
+- Ran an isolated PostgreSQL 17.12 test container on the existing server, using a 512 MiB cap, dedicated temporary network, no volume, and loopback-only published port through SSH tunnel. Applied the current Drizzle migration successfully. Ran three Playwright integration tests: duplicate credit webhook idempotency, subscription active/past_due/canceled plus mismatched subscription protection, and admin Stripe/SMTP secret encryption at rest; all passed.
+- Stopped the temporary DB and tunnel; a fresh read-only inventory confirmed the test container/network/volume and all temporary local ports were gone. No PostAI production resource or other existing project changed; only synthetic test records were used and discarded with the container.
+- The archived source lacked two referenced image files. Added a watermarked synthetic non-official Mieterselbstauskunft demo image and a generic synthetic WebP test fixture, updated the hash and description, and verified both form API tests pass.
+- Installed Chromium and required browser libraries in the workspace. A targeted agenda browser test passed. A full Playwright run was attempted but did not finish within the 15-minute tool limit; several browser page-load tests timed out in the local Next dev environment. Full E2E is still incomplete.
+- Node 24.23.0 unit tests, typecheck, lint, Drizzle consistency check, and production build pass. No production DB migration, external provider, transaction, email, deployment, or GitHub push occurred.
+
 ## 2026-12-02 — Isolated Docker/Dokploy packaging draft (local only)
 
 - Added a Node 24 multi-stage Dockerfile with Next.js standalone runtime, non-root web user, separate opt-in migration target, and build-time public URL/Stripe key inputs. Added `.dockerignore` that excludes environment files, the source ZIP, and the inspected-but-unneeded helper artifact.

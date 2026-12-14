@@ -141,7 +141,7 @@ function extrasFromInstruction(instruction: string): Record<string, string> {
 // Hash of the bundled sample scan. Never attribute a sample result to a different upload,
 // even if the filename is identical.
 const MIETER_SAMPLE_HASH =
-  "37b334af050a854bc442dc66f3cc5058d25d7eac6bb729d0b0b219cb0ec573e6";
+  "b5fe8ae9d37c61fe36d275fb9218f2a56f5a9b00c22c6b44b439de9e8bce6eb4";
 
 function withIds(rows: Array<{ label: string; value: string }>): FilledField[] {
   return rows.map((row, index) => ({

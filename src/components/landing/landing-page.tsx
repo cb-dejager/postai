@@ -91,7 +91,7 @@ export function LandingPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/sample-mieterselbstauskunft.png"
-                  alt="Mieterselbstauskunft"
+                  alt="Synthetisches Demoformular Mieterselbstauskunft, kein offizielles Formular"
                   className="aspect-[3/2] w-full object-cover object-top"
                 />
               </div>
