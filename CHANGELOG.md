@@ -7,7 +7,7 @@
 - The archived source lacked two referenced image files. Added a watermarked synthetic non-official Mieterselbstauskunft demo image and a generic synthetic WebP test fixture, updated the hash and description, and verified both form API tests pass.
 - Installed Chromium and required browser libraries in the workspace. A targeted agenda browser test passed. A full Playwright run was attempted but did not finish within the 15-minute tool limit; several browser page-load tests timed out in the local Next dev environment. Full E2E is still incomplete.
 - Node 24.23.0 unit tests, typecheck, lint, Drizzle consistency check, and production build pass. No production DB migration, external provider, transaction, email, deployment, or GitHub push occurred.
-- Committed locally as `30ad098`; private GitHub authorization remains unavailable, so the commit has not been pushed.
+- Implementation/tests committed locally as `30ad098`; validation status synced in `2312be6`. Private GitHub authorization remains unavailable, so neither commit has been pushed.
 
 ## 2026-12-02 — Isolated Docker/Dokploy packaging draft (local only)
 
