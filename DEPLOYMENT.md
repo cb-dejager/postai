@@ -25,4 +25,4 @@
 
 ## Current state
 
-The owner approved the separate PostAI project and `postai.collabrains.nl`. A dedicated GitHub deploy key is authorized for the requested repository, and a non-mutating push dry-run for `production-readiness` succeeded. The branch has not yet been pushed. No Dokploy project or production Compose stack has been deployed; protect all existing services, databases, volumes, networks, domains, and proxy configuration.
+The owner approved the separate PostAI project and `postai.collabrains.nl`. The `production-readiness` branch is published to `cb-dejager/postai`; its current tip includes commit `100aa0b` and descendants. No Dokploy project or production Compose stack has been deployed yet. Protect all existing services, databases, volumes, networks, domains, and proxy configuration.
