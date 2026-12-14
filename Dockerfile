@@ -9,6 +9,9 @@ FROM deps AS build
 WORKDIR /app
 COPY . .
 RUN mkdir -p public
+# Build-time-only placeholder; Next imports DB modules while collecting route metadata.
+# Runtime DATABASE_URL is injected separately by Compose/Dokploy.
+ENV DATABASE_URL=postgresql://postai@127.0.0.1:5432/postai
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
