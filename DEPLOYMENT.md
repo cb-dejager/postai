@@ -1,0 +1,25 @@
+# PostAI deployment notes
+
+**State:** deployment not prepared or performed. This document records verified target facts and the safe intended procedure, not a claim that PostAI is installed.
+
+## Target shape
+
+- Deploy as a separate Dokploy Compose project named `postai`.
+- Use a PostAI-specific Postgres database and named volume on a private internal network. Do not connect PostAI to CollaBrains, Dokploy, Authentik, Zammad, or WordPress databases/volumes.
+- Web container is the only service attached to the external `dokploy-network`; Postgres is not publicly exposed.
+- Existing Traefik-compatible labels use entrypoints `web` and `websecure`, TLS resolver `letsencrypt`, and service port 3000. Candidate host is `postai.collabrains.nl`; DNS already resolves to the server but no router/certificate is active. Confirm ownership/approval with the owner before activating it.
+- Use a Node 24 multi-stage build, production Next.js output, health endpoint `/api/health`, explicit healthchecks and `restart: unless-stopped`. Pin images/tags and use the committed lockfile.
+- Inject all secrets through Dokploy's protected project environment/secret settings. Never commit a production `.env`, secret, production dump, registry token, or provider key.
+
+## Release / rollback procedure (to finalize)
+
+1. Publish an approved, tagged release from the private canonical repo only; build an immutable container image and push to the authorized registry. Development commits must not automatically replace production.
+2. Before deployment, verify current PostAI Compose project, healthy DB/app, backup timer, and available disk/memory. Make and integrity-check a private PostAI database dump and source/release backup.
+3. Apply versioned Drizzle SQL migrations as a separate one-shot job. Do not use an unreviewed schema-push against production.
+4. Deploy only the `postai` project through Dokploy; preserve volumes, secrets, existing networks, and all other projects.
+5. Verify container health, `/api/health`, HTTPS/TLS for the approved host, admin login, PDF generation, no demo-provider result for real accounts, and controlled real-provider test flows with authorized accounts.
+6. If health or smoke checks fail, redeploy the prior immutable image tag and verify service health. Do not automatically restore the database unless a separately reviewed data recovery is required.
+
+## Current blocker
+
+The private target repository `CollaBrains-eu/postai` is not authorized in this session, and no registry access has been verified. The public source mirror is not a safe publication destination for server inventory or production deployment. No PostAI project has been changed on the server.

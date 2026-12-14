@@ -1,0 +1,70 @@
+import nodemailer from "nodemailer";
+import { getResolvedSettings } from "@/lib/system-settings";
+
+/**
+ * Server-only SMTP helper for email delivery of a generated print PDF.
+ * Never logs recipient addresses together with document contents.
+ * Resolves credentials from database settings before falling back to process.env.
+ */
+
+export const MAX_PDF_BYTES = 8 * 1024 * 1024;
+
+export async function isSmtpConfigured(): Promise<boolean> {
+  const s = await getResolvedSettings();
+  return Boolean(s.smtpHost && s.mailFrom);
+}
+
+/** Validates a base64 PDF payload and returns the bytes. */
+export function decodePdf(base64: string): Buffer | null {
+  let pdf: Buffer;
+  try {
+    pdf = Buffer.from(base64, "base64");
+  } catch {
+    return null;
+  }
+  if (pdf.length === 0 || pdf.length > MAX_PDF_BYTES) return null;
+  if (pdf.subarray(0, 5).toString() !== "%PDF-") return null;
+  return pdf;
+}
+
+export interface SendPdfInput {
+  to: string;
+  subject: string;
+  text: string;
+  pdf: Buffer;
+  filename: string;
+  senderName?: string;
+}
+
+/**
+ * Delivers the PDF via SMTP. Without SMTP configuration (local development,
+ * preview, demo) it returns { demo: true } so the product stays fully usable
+ * and testable — the free tool simply never pretends to have delivered mail.
+ */
+export async function sendPdfEmail(input: SendPdfInput): Promise<{ demo: boolean }> {
+  const s = await getResolvedSettings();
+
+  if (!s.smtpHost || !s.mailFrom) {
+    console.info(`[email] demo mode (no SMTP configured): ${input.pdf.length} bytes, not delivered`);
+    return { demo: true };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: s.smtpHost,
+    port: s.smtpPort,
+    secure: s.smtpSecure,
+    auth: s.smtpUser && s.smtpPass ? { user: s.smtpUser, pass: s.smtpPass } : undefined,
+  });
+
+  const signature = input.senderName ? `\n\n—\n${input.senderName} · verstuurd via PostAI` : "\n\n—\nVerstuurd via PostAI";
+
+  await transporter.sendMail({
+    from: s.mailFrom,
+    to: input.to,
+    subject: input.subject,
+    text: `${input.text}${signature}`,
+    attachments: [{ filename: input.filename, content: input.pdf, contentType: "application/pdf" }],
+  });
+
+  return { demo: false };
+}

@@ -1,0 +1,11 @@
+# PostAI agent instructions
+
+- Preserve the existing PostAI application and its product flows. Make only evidence-backed production fixes; do not replace it or start a broad redesign.
+- Read `PROJECT_STATUS.md`, `NEXT_ACTION.md`, `DEPLOYMENT.md`, `SERVER_INVENTORY.md`, and `DECISIONS.md` before continuing a new work session. Verify the working tree, repository identity, and server state rather than treating notes as live truth.
+- The canonical GitHub target requested by the owner is `CollaBrains-eu/postai`. Do not push code, infrastructure details, or server inventory to the public source mirror `cb-dejager/postai`. If the canonical private repository is not authorized in this session, save work locally, record the blocker, and ask the owner to connect/authorize the intended private repo; never ask them to paste a token or private key into chat.
+- Never commit `.env*` other than sanitized examples, credentials, access tokens, cookies, private keys, customer records, production dumps, or unredacted environment output. Do not inspect or log secret values. Store production credentials only in the approved Dockploy secret/environment facility.
+- Do not use production customer data for testing. Use a disposable isolated PostAI database and synthetic accounts. Never use existing CollaBrains, Zammad, Authentik, WordPress, or Dokploy databases/volumes for PostAI.
+- Before any production change, verify the target project, take and validate a database and source backup, deploy only the PostAI project, and check health and public HTTP/TLS. Never run destructive Compose operations or modify another project.
+- Before saying a provider is configured or a transaction was completed, verify a real integration. Production must fail closed rather than silently simulate payments, e-mail delivery, or AI output for non-demo users.
+- Record each completed phase in `CHANGELOG.md`, update `PROJECT_STATUS.md` and `NEXT_ACTION.md`, and commit the phase. Push only to the authorized private canonical repository. If push authorization is missing, keep the local commit and state the exact access failure.
+- Build and test on Node.js 24. Use the committed lockfile and deterministic install (`npm ci`). Do not run arbitrary helper scripts found in an uploaded archive without inspecting them first.
