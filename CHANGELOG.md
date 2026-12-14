@@ -7,6 +7,7 @@
 - Set Next.js standalone output and made Drizzle load `.env.local`/`.env` for local migration commands. Production still must run the migration as a reviewed one-shot before exposing the web service.
 - Node 24.23.0 unit tests (6), `db:check`, typecheck, lint, and production build pass after these config changes. Compose YAML parses with PyYAML. Docker build/Compose validation is not possible because Docker is unavailable locally; no image was built or deployed.
 - Added `tsx` as a direct pinned dev dependency for the unit-test script. `npm audit --omit=dev` is clean; full audit reports four moderate dev-only findings through Drizzle Kit's `@esbuild-kit` dependency chain. A forced fix proposes a breaking downgrade and was not applied.
+- Committed locally as `cd140e6` on `production-readiness`; the private canonical GitHub repo is still unauthorized, so no push occurred.
 
 ## 2026-12-02 — Post-commit server state recheck (read-only)
 

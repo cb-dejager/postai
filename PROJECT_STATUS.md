@@ -6,7 +6,7 @@
 
 - The supplied archive is preserved at repository root as `postai-nextjs-web-application.zip`; SHA-256 is `da790bf7d318366311c30a181674fcb30ce0a98855721eff8f413c1f3f7c7415` with a sidecar checksum. ZIP integrity and all 257 member paths were checked.
 - The source came from the accessible public mirror `https://github.com/cb-dejager/postai`, branch `main`, initial upload commit `782a2d3be65d304685ff5159c9db561ee9e5deb3`. Owner's requested permanent repository is private `CollaBrains-eu/postai`; it is not authorized in this session. HTTPS could not obtain access and SSH returned `Permission denied (publickey)` after host fingerprint verification. Do not publish to the public mirror.
-- Local branch: `production-readiness`; initial local source-ingestion commit: `13b3e0b`. The latest safety/payment/migration/test work is still local and uncommitted pending this phase commit. No push or deployment has occurred.
+- Local branch: `production-readiness`; source-ingestion commit `13b3e0b`, safety/payment/migration/tests commit `899b403`, server recheck commit `e9fe839`, and Docker packaging commit `cd140e6`. Working tree is clean after these local commits. No push or deployment has occurred.
 
 ## Product and verification
 
