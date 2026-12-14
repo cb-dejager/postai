@@ -6,7 +6,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:check": "drizzle-kit check",
+    "test:unit": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test --workers=1"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

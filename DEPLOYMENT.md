@@ -10,6 +10,8 @@
 - Existing Traefik-compatible labels use entrypoints `web` and `websecure`, TLS resolver `letsencrypt`, and service port 3000. Candidate host is `postai.collabrains.nl`; DNS already resolves to the server but no router/certificate is active. Confirm ownership/approval with the owner before activating it.
 - Use a Node 24 multi-stage build, production Next.js output, health endpoint `/api/health`, explicit healthchecks and `restart: unless-stopped`. Pin images/tags and use the committed lockfile.
 - Inject all secrets through Dokploy's protected project environment/secret settings. Never commit a production `.env`, secret, production dump, registry token, or provider key.
+- Required runtime settings include `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, a strong `ADMIN_PASSWORD`, and stable 32-byte hex `POSTAI_SETTINGS_ENCRYPTION_KEY`. Configure provider keys for OpenAI, Stripe, and SMTP through approved protected controls. Back up the encryption key securely outside Git; encrypted DB settings cannot be read without it.
+- Current baseline SQL is `drizzle/0000_large_jean_grey.sql`. It is generated and `db:check` passes, but it has not been run against PostgreSQL. Apply only against a fresh isolated PostAI test database first; production migrations require a reviewed backup and explicit project verification.
 
 ## Release / rollback procedure (to finalize)
 

@@ -1,6 +1,21 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import type { DeadlineHint, ReminderDays } from "@/lib/agenda/types";
-import type { FormFieldDto, OrderSnapshot, ProfileReferenceDto } from "@/lib/types";
+import type {
+  FormFieldDto,
+  OrderSnapshot,
+  ProfileReferenceDto,
+} from "@/lib/types";
 
 /**
  * PostAI database schema (PostgreSQL via Drizzle ORM).
@@ -15,7 +30,13 @@ export const users = pgTable("users", {
   plan: varchar("plan", { length: 20 }).notNull().default("free"),
   freeEmailsUsed: integer("free_emails_used").notNull().default(0),
   emailCredits: integer("email_credits").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  stripeSubscriptionId: varchar("stripe_subscription_id", {
+    length: 255,
+  }).unique(),
+  subscriptionStatus: varchar("subscription_status", { length: 40 }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const sessions = pgTable(
@@ -27,7 +48,9 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index("sessions_user_id_idx").on(table.userId)],
 );
@@ -50,12 +73,20 @@ export const letters = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: varchar("title", { length: 200 }).notNull(),
-    sourceKind: varchar("source_kind", { length: 10 }).notNull().default("none"),
+    sourceKind: varchar("source_kind", { length: 10 })
+      .notNull()
+      .default("none"),
     sourceFileName: varchar("source_file_name", { length: 255 }),
     extraInstruction: text("extra_instruction").notNull().default(""),
-    recipientName: varchar("recipient_name", { length: 200 }).notNull().default(""),
-    recipientLine1: varchar("recipient_line1", { length: 200 }).notNull().default(""),
-    recipientLine2: varchar("recipient_line2", { length: 200 }).notNull().default(""),
+    recipientName: varchar("recipient_name", { length: 200 })
+      .notNull()
+      .default(""),
+    recipientLine1: varchar("recipient_line1", { length: 200 })
+      .notNull()
+      .default(""),
+    recipientLine2: varchar("recipient_line2", { length: 200 })
+      .notNull()
+      .default(""),
     reference: varchar("reference", { length: 200 }).notNull().default(""),
     subject: varchar("subject", { length: 300 }).notNull().default(""),
     body: text("body").notNull().default(""),
@@ -65,15 +96,27 @@ export const letters = pgTable(
     kind: varchar("kind", { length: 10 }).notNull().default("letter"),
     formFields: jsonb("form_fields").$type<FormFieldDto[]>(),
     formImageBase64: text("form_image_base64"),
-    recipientEmail: varchar("recipient_email", { length: 255 }).notNull().default(""),
-    senderProfileId: uuid("sender_profile_id").references(() => clientProfiles.id, { onDelete: "set null" }),
+    recipientEmail: varchar("recipient_email", { length: 255 })
+      .notNull()
+      .default(""),
+    senderProfileId: uuid("sender_profile_id").references(
+      () => clientProfiles.id,
+      { onDelete: "set null" },
+    ),
     // If the client was deleted, don't silently switch to the personal signature.
     usesClientProfile: boolean("uses_client_profile").notNull().default(false),
     status: varchar("status", { length: 20 }).notNull().default("draft"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("letters_user_id_idx").on(table.userId), index("letters_profile_idx").on(table.senderProfileId)],
+  (table) => [
+    index("letters_user_id_idx").on(table.userId),
+    index("letters_profile_idx").on(table.senderProfileId),
+  ],
 );
 
 /** Confirmed dates are private to the workspace and never part of a print snapshot. */
@@ -81,16 +124,24 @@ export const deadlines = pgTable(
   "deadlines",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    letterId: uuid("letter_id").references(() => letters.id, { onDelete: "set null" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    letterId: uuid("letter_id").references(() => letters.id, {
+      onDelete: "set null",
+    }),
     title: varchar("title", { length: 180 }).notNull(),
     dueOn: date("due_on", { mode: "string" }).notNull(),
     remindDays: integer("remind_days").$type<ReminderDays>(),
     note: text("note").notNull().default(""),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     revision: integer("revision").notNull().default(1),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     index("deadlines_user_due_idx").on(table.userId, table.dueOn),
@@ -112,8 +163,12 @@ export const contacts = pgTable(
     country: varchar("country", { length: 2 }).notNull().default("DE"),
     category: varchar("category", { length: 30 }).notNull().default("other"),
     notes: text("notes").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index("contacts_user_id_idx").on(table.userId)],
 );
@@ -125,20 +180,28 @@ export const orders = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    letterId: uuid("letter_id").references(() => letters.id, { onDelete: "set null" }),
+    letterId: uuid("letter_id").references(() => letters.id, {
+      onDelete: "set null",
+    }),
     shippingMethod: varchar("shipping_method", { length: 20 }).notNull(),
     carrier: varchar("carrier", { length: 20 }).notNull(),
     amountCents: integer("amount_cents").notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("EUR"),
     /** pending_payment | paid | sent | cancelled | failed */
-    status: varchar("status", { length: 20 }).notNull().default("pending_payment"),
+    status: varchar("status", { length: 20 })
+      .notNull()
+      .default("pending_payment"),
     paymentMethod: varchar("payment_method", { length: 40 }),
     stripeSessionId: varchar("stripe_session_id", { length: 255 }).unique(),
     /** Immutable copy of sender, recipient and letter text at the moment of purchase. */
     snapshot: jsonb("snapshot").$type<OrderSnapshot>().notNull(),
     trackingCode: varchar("tracking_code", { length: 60 }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
   },
@@ -164,11 +227,18 @@ export const clientProfiles = pgTable(
     email: varchar("email", { length: 255 }).notNull().default(""),
     phone: varchar("phone", { length: 40 }).notNull().default(""),
     birthDate: varchar("birth_date", { length: 20 }).notNull().default(""),
-    references: jsonb("references").$type<ProfileReferenceDto[]>().notNull().default([]),
+    references: jsonb("references")
+      .$type<ProfileReferenceDto[]>()
+      .notNull()
+      .default([]),
     signatureDataUrl: text("signature_data_url"),
     isDefault: boolean("is_default").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index("client_profiles_user_id_idx").on(table.userId)],
 );
@@ -181,12 +251,19 @@ export const notifications = pgTable(
   "notifications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
     /** order_paid | order_sent */
     kind: varchar("kind", { length: 40 }).notNull(),
-    payload: jsonb("payload").$type<Record<string, string | number | null>>().notNull().default({}),
+    payload: jsonb("payload")
+      .$type<Record<string, string | number | null>>()
+      .notNull()
+      .default({}),
     readAt: timestamp("read_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index("notifications_user_id_idx").on(table.userId)],
 );
@@ -195,6 +272,22 @@ export const notifications = pgTable(
  * System settings for Stripe & SMTP, configurable directly by the admin via /admin.
  * Falls back to process.env when empty.
  */
+export const stripeCreditGrants = pgTable(
+  "stripe_credit_grants",
+  {
+    /** Stripe Checkout Session id is the idempotency key for one credit purchase. */
+    stripeSessionId: varchar("stripe_session_id", { length: 255 }).primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    credits: integer("credits").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("stripe_credit_grants_user_id_idx").on(table.userId)],
+);
+
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id", { length: 50 }).primaryKey().default("default"),
   stripePublishableKey: varchar("stripe_publishable_key", { length: 255 }),
@@ -206,7 +299,9 @@ export const systemSettings = pgTable("system_settings", {
   smtpUser: varchar("smtp_user", { length: 255 }),
   smtpPass: text("smtp_pass"),
   mailFrom: varchar("mail_from", { length: 255 }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export type UserRow = typeof users.$inferSelect;

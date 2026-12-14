@@ -8,6 +8,10 @@ import { decodePdf, isSmtpConfigured, sendPdfEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { FREE_EMAILS_PER_ACCOUNT } from "@/lib/pricing";
 import { sendEmailSchema, UUID_RE } from "@/lib/validation";
+import {
+  isProduction,
+  ProviderNotConfiguredError,
+} from "@/lib/provider-errors";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -49,6 +53,12 @@ export async function POST(req: Request) {
     return apiError("too_many_requests", 429);
   }
 
+  const smtpActive = await isSmtpConfigured();
+  if (isProduction() && user.email === "demo@postai.app")
+    return apiError("demo_account_disabled", 403);
+  if (isProduction() && !smtpActive)
+    return apiError("provider_not_configured", 503);
+
   // Quota check
   const isPro = user.plan === "pro";
   const hasCredits = (user.emailCredits ?? 0) > 0;
@@ -82,14 +92,17 @@ export async function POST(req: Request) {
     }
   }
 
-  // The publicly shared example account never sends real mail.
-  const smtpActive = await isSmtpConfigured();
+  // Development-only example accounts and missing dev SMTP remain visibly simulated.
   if (!smtpActive || user.email === "demo@postai.app") {
     return NextResponse.json(
       {
         ok: true,
         demo: true,
-        freeEmailsRemaining: isPro ? null : hasCredits ? null : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
+        freeEmailsRemaining: isPro
+          ? null
+          : hasCredits
+            ? null
+            : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
@@ -108,12 +121,19 @@ export async function POST(req: Request) {
       {
         ok: true,
         demo,
-        freeEmailsRemaining: isPro ? null : hasCredits ? null : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
+        freeEmailsRemaining: isPro
+          ? null
+          : hasCredits
+            ? null
+            : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
-    console.error("[send-email] delivery failed", error instanceof Error ? error.message : "unknown");
+    console.error(
+      "[send-email] delivery failed",
+      error instanceof Error ? error.message : "unknown",
+    );
     return apiError("email_failed", 502);
   }
 }

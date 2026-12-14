@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { apiError } from "@/lib/api";
-import { applyCheckoutSession, getStripe, markOrderFailed } from "@/lib/payments";
+import {
+  applyCheckoutSession,
+  applySubscriptionStatus,
+  markOrderFailed,
+  resolveStripe,
+} from "@/lib/payments";
+import { getResolvedSettings } from "@/lib/system-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +17,11 @@ export const dynamic = "force-dynamic";
  *   checkout.session.async_payment_failed, checkout.session.expired
  */
 export async function POST(req: Request) {
-  const stripe = getStripe();
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const [stripe, settings] = await Promise.all([
+    resolveStripe(),
+    getResolvedSettings(),
+  ]);
+  const secret = settings.stripeWebhookSecret;
   if (!stripe || !secret) return apiError("not_configured", 503);
 
   const signature = req.headers.get("stripe-signature");
@@ -34,6 +43,11 @@ export async function POST(req: Request) {
       case "checkout.session.async_payment_succeeded":
       case "checkout.session.expired":
         await applyCheckoutSession(event.data.object);
+        break;
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await applySubscriptionStatus(event.data.object);
         break;
       case "checkout.session.async_payment_failed": {
         const orderId = event.data.object.metadata?.orderId;

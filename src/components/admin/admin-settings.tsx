@@ -1,10 +1,27 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, CreditCard, KeyRound, Mail, RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  CreditCard,
+  KeyRound,
+  Mail,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useToast } from "@/components/ui/toast";
-import { Badge, Button, Card, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+} from "@/components/ui";
 import { api, describeError } from "@/lib/api-client";
 import type { SystemSettingsDto } from "@/lib/types";
 
@@ -15,7 +32,10 @@ export function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testingSmtp, setTestingSmtp] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
   const [testEmail, setTestEmail] = useState("");
   const [settings, setSettings] = useState<SystemSettingsDto | null>(null);
 
@@ -93,10 +113,13 @@ export function AdminSettings() {
     setTestingSmtp(true);
     setTestResult(null);
     try {
-      const res = await api<{ success: boolean; message: string }>("/api/admin/settings/test-smtp", {
-        method: "POST",
-        json: { to: testEmail.trim() || undefined },
-      });
+      const res = await api<{ success: boolean; message: string }>(
+        "/api/admin/settings/test-smtp",
+        {
+          method: "POST",
+          json: { to: testEmail.trim() || undefined },
+        },
+      );
       setTestResult(res);
       if (res.success) toast.success(res.message);
       else toast.error(res.message);
@@ -132,9 +155,12 @@ export function AdminSettings() {
                 <CreditCard className="size-5" aria-hidden />
               </span>
               <div>
-                <h2 className="text-base font-bold text-ink">Stripe Betalingen (iDEAL, PayPal, SEPA, Cards)</h2>
+                <h2 className="text-base font-bold text-ink">
+                  Stripe Betalingen (iDEAL, PayPal, SEPA, Cards)
+                </h2>
                 <p className="mt-0.5 text-xs text-mute">
-                  Activeer iDEAL, PayPal en SEPA in je Stripe Dashboard en vul hier je API-keys in.
+                  Activeer iDEAL, PayPal en SEPA in je Stripe Dashboard en vul
+                  hier je API-keys in.
                 </p>
               </div>
             </div>
@@ -149,7 +175,11 @@ export function AdminSettings() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Stripe Publishable Key (optioneel)" htmlFor="stripe-pub-key" hint="Begint met pk_live_ of pk_test_">
+            <Field
+              label="Stripe Publishable Key (optioneel)"
+              htmlFor="stripe-pub-key"
+              hint="Begint met pk_live_ of pk_test_"
+            >
               <Input
                 id="stripe-pub-key"
                 value={stripePublishableKey}
@@ -159,7 +189,11 @@ export function AdminSettings() {
               />
             </Field>
 
-            <Field label="Stripe Secret Key" htmlFor="stripe-secret-key" hint="Begint met sk_live_ of sk_test_">
+            <Field
+              label="Stripe Secret Key"
+              htmlFor="stripe-secret-key"
+              hint="Begint met sk_live_ of sk_test_"
+            >
               <Input
                 id="stripe-secret-key"
                 type="password"
@@ -170,7 +204,12 @@ export function AdminSettings() {
               />
             </Field>
 
-            <Field label="Stripe Webhook Signing Secret" htmlFor="stripe-webhook-secret" className="sm:col-span-2" hint="Begint met whsec_ — te vinden onder Developers > Webhooks in Stripe">
+            <Field
+              label="Stripe Webhook Signing Secret"
+              htmlFor="stripe-webhook-secret"
+              className="sm:col-span-2"
+              hint="Begint met whsec_ — te vinden onder Developers > Webhooks in Stripe"
+            >
               <Input
                 id="stripe-webhook-secret"
                 type="password"
@@ -191,9 +230,12 @@ export function AdminSettings() {
                 <Mail className="size-5" aria-hidden />
               </span>
               <div>
-                <h2 className="text-base font-bold text-ink">Uitgaande Mailserver (SMTP)</h2>
+                <h2 className="text-base font-bold text-ink">
+                  Uitgaande Mailserver (SMTP)
+                </h2>
                 <p className="mt-0.5 text-xs text-mute">
-                  Wordt gebruikt voor het versturen van gratis e-mails met ingevulde formulieren en brief-PDF&apos;s.
+                  Wordt gebruikt voor het versturen van gratis e-mails met
+                  ingevulde formulieren en brief-PDF&apos;s.
                 </p>
               </div>
             </div>
@@ -208,7 +250,11 @@ export function AdminSettings() {
           </div>
 
           <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="SMTP Server Host" htmlFor="smtp-host" className="sm:col-span-2">
+            <Field
+              label="SMTP Server Host"
+              htmlFor="smtp-host"
+              className="sm:col-span-2"
+            >
               <Input
                 id="smtp-host"
                 value={smtpHost}
@@ -266,7 +312,8 @@ export function AdminSettings() {
                   onChange={(e) => setSmtpSecure(e.target.checked)}
                   className="size-4 rounded border-line accent-accent"
                 />
-                SSL/TLS Forceren (Secure connectie — meestal aangevinkt bij poort 465)
+                SSL/TLS Forceren (Secure connectie — meestal aangevinkt bij
+                poort 465)
               </label>
             </div>
           </div>
@@ -299,7 +346,9 @@ export function AdminSettings() {
             </div>
 
             {testResult ? (
-              <p className={`text-xs font-medium p-2.5 rounded-xl ${testResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}>
+              <p
+                className={`text-xs font-medium p-2.5 rounded-xl ${testResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}
+              >
                 {testResult.message}
               </p>
             ) : null}

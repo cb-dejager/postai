@@ -4,12 +4,18 @@ import { apiError } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth/session";
 import { fillFormFromDocument } from "@/lib/letters/forms";
 import { formatLetterDate } from "@/lib/format";
+import { ProviderNotConfiguredError } from "@/lib/provider-errors";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
 
 const profileSchema = z.object({
   fullName: z.string().max(200),
@@ -20,7 +26,9 @@ const profileSchema = z.object({
   email: z.string().max(255),
   phone: z.string().max(40),
   birthDate: z.string().max(20),
-  references: z.array(z.object({ label: z.string().max(80), value: z.string().max(200) })).max(30),
+  references: z
+    .array(z.object({ label: z.string().max(80), value: z.string().max(200) }))
+    .max(30),
 });
 
 function parseJsonField(value: FormDataEntryValue | null): unknown {
@@ -52,7 +60,8 @@ export async function POST(req: Request) {
   }
 
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return apiError("file_required", 422);
+  if (!(file instanceof File) || file.size === 0)
+    return apiError("file_required", 422);
 
   const mimeType = file.type === "image/jpg" ? "image/jpeg" : file.type;
   if (!ALLOWED_TYPES.has(mimeType)) return apiError("file_type", 415);
@@ -91,7 +100,12 @@ export async function POST(req: Request) {
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
-    console.error("[fill-form] AI request failed", error instanceof Error ? error.name : "unknown");
+    if (error instanceof ProviderNotConfiguredError)
+      return apiError("provider_not_configured", 503);
+    console.error(
+      "[fill-form] AI request failed",
+      error instanceof Error ? error.name : "unknown",
+    );
     return apiError("ai_failed", 502);
   }
 }

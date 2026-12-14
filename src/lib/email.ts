@@ -1,5 +1,9 @@
 import nodemailer from "nodemailer";
 import { getResolvedSettings } from "@/lib/system-settings";
+import {
+  isProduction,
+  ProviderNotConfiguredError,
+} from "@/lib/provider-errors";
 
 /**
  * Server-only SMTP helper for email delivery of a generated print PDF.
@@ -41,11 +45,16 @@ export interface SendPdfInput {
  * preview, demo) it returns { demo: true } so the product stays fully usable
  * and testable — the free tool simply never pretends to have delivered mail.
  */
-export async function sendPdfEmail(input: SendPdfInput): Promise<{ demo: boolean }> {
+export async function sendPdfEmail(
+  input: SendPdfInput,
+): Promise<{ demo: boolean }> {
   const s = await getResolvedSettings();
 
   if (!s.smtpHost || !s.mailFrom) {
-    console.info(`[email] demo mode (no SMTP configured): ${input.pdf.length} bytes, not delivered`);
+    if (isProduction()) throw new ProviderNotConfiguredError("smtp");
+    console.info(
+      `[email] demo mode (no SMTP configured): ${input.pdf.length} bytes, not delivered`,
+    );
     return { demo: true };
   }
 
@@ -53,17 +62,28 @@ export async function sendPdfEmail(input: SendPdfInput): Promise<{ demo: boolean
     host: s.smtpHost,
     port: s.smtpPort,
     secure: s.smtpSecure,
-    auth: s.smtpUser && s.smtpPass ? { user: s.smtpUser, pass: s.smtpPass } : undefined,
+    auth:
+      s.smtpUser && s.smtpPass
+        ? { user: s.smtpUser, pass: s.smtpPass }
+        : undefined,
   });
 
-  const signature = input.senderName ? `\n\n—\n${input.senderName} · verstuurd via PostAI` : "\n\n—\nVerstuurd via PostAI";
+  const signature = input.senderName
+    ? `\n\n—\n${input.senderName} · verstuurd via PostAI`
+    : "\n\n—\nVerstuurd via PostAI";
 
   await transporter.sendMail({
     from: s.mailFrom,
     to: input.to,
     subject: input.subject,
     text: `${input.text}${signature}`,
-    attachments: [{ filename: input.filename, content: input.pdf, contentType: "application/pdf" }],
+    attachments: [
+      {
+        filename: input.filename,
+        content: input.pdf,
+        contentType: "application/pdf",
+      },
+    ],
   });
 
   return { demo: false };

@@ -7,6 +7,7 @@ import { verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { ensureDemoClientProfiles, ensureDemoData } from "@/lib/seed";
 import { loginSchema } from "@/lib/validation";
+import { isProduction } from "@/lib/provider-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,18 @@ export async function POST(req: Request) {
   await ensureDemoData();
 
   const email = parsed.data.email.trim().toLowerCase();
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  if (isProduction() && email === "demo@postai.app")
+    return apiError("invalid_credentials", 401);
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
 
-  if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+  if (
+    !user ||
+    !(await verifyPassword(parsed.data.password, user.passwordHash))
+  ) {
     return apiError("invalid_credentials", 401);
   }
 
@@ -31,7 +41,12 @@ export async function POST(req: Request) {
     {
       ok: true,
       token,
-      user: { id: user.id, name: user.name, email: user.email, plan: user.plan === "pro" ? "pro" : "free" },
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        plan: user.plan === "pro" ? "pro" : "free",
+      },
     },
     { headers: { "Cache-Control": "no-store" } },
   );

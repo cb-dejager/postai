@@ -10,18 +10,21 @@ PostNL of Deutsche Post.
 - Next.js 16 (App Router) + React 19 + Tailwind CSS 4 + Lucide icons
 - PostgreSQL via Drizzle ORM (`src/db/schema.ts`)
 - Authenticatie: e-mail/wachtwoord (scrypt), httpOnly sessie-cookie, sessies gehasht in de database
-- OpenAI `gpt-4o` (foto's en PDF's) met demo-fallback zonder API-sleutel
+- OpenAI `gpt-4o` (foto's en PDF's); alleen lokale ontwikkeling heeft demo-fallback zonder API-sleutel, productie faalt gesloten
 - Stripe Checkout: iDEAL, PayPal, SEPA Direct Debit en creditcard (+ Pro-abonnement)
 - jsPDF voor de print-klare DIN 5008-PDF; `@media print` voor het afdrukken van de A4-preview
 
 ## Snel starten
 
 ```bash
-cp .env.example .env.local   # vul je sleutels in
-npm install
-npx drizzle-kit push         # maakt de tabellen aan
+cp .env.example .env.local   # vul lokale configuratie in
+npm ci
+# Na beoordeling van de versiebeheerste SQL-migratie, voor een lege lokale database:
+npm run db:migrate
 npm run dev
 ```
+
+Gebruik nooit `drizzle-kit push` tegen productie. De huidige baseline-migratie is nog niet op PostgreSQL getest; valideer die eerst op een geïsoleerde lege testdatabase.
 
 Op `/` opent **Probeer de demo** de gedeelde voorbeeldwerkruimte (`demo@postai.app` / `demo1234`). Gebruik hier alleen fictieve gegevens. Voor dit account worden OpenAI en Stripe niet aangeroepen, ook wanneer er live sleutels staan. De envelop opent een lokale voorbeeldbrief zonder login.
 
@@ -30,11 +33,11 @@ Op `/` opent **Probeer de demo** de gedeelde voorbeeldwerkruimte (`demo@postai.a
 - E-mailaccounts en beheer gebruiken aparte sessies. De website gebruikt HttpOnly-cookies. In een ingesloten HTTPS-preview zijn ze beveiligd en gepartitioneerd.
 - Als de browser de cookie niet terugstuurt, kan het tabblad een tijdelijk sessietoken gebruiken. De app slaat geen nieuwe sessietokens op in localStorage. Als ook sessionStorage geweigerd wordt, blijft het token alleen in het actieve document. Intern navigeren blijft mogelijk; na volledig herladen is opnieuw inloggen nodig.
 - Het persoonlijke profiel is in deze browser per account gescheiden. Bij geblokkeerde opslag meldt de app dat het tijdelijk in het geheugen blijft. Cliëntprofielen worden apart in PostgreSQL opgeslagen. Klantnummers en referenties doorgeven aan de generator is optioneel.
-- Beheersessies zijn willekeurig per login, maximaal 12 uur geldig en op de server intrekbaar. Gebruik **Vergrendelen** na het werk. Rotatie van `ADMIN_PASSWORD` maakt oude sessies ongeldig. Voer ook bij een upgrade `npx drizzle-kit push` uit voor de tabel `admin_sessions`.
+- Beheersessies zijn willekeurig per login, maximaal 12 uur geldig en op de server intrekbaar. Gebruik **Vergrendelen** na het werk. Rotatie van `ADMIN_PASSWORD` maakt oude sessies ongeldig. Beheer databaseschema's uitsluitend met beoordeelde, versiebeheerste Drizzle-migraties.
 
 ## Agenda en herinneringen
 
-- Bij een upgrade ook `npx drizzle-kit push` uitvoeren. Dit voegt `deadlines` en de velden voor het datumvoorstel en de afzenderkoppeling bij `letters` toe. Nieuwe demowerkruimtes krijgen bij aanmaak zes voorbeelden. De datumweergave en herinneringen gaan uit van de Nederlandse/Duitse kalenderdag.
+- De agenda-tabellen en datum-/afzenderkoppelingen zitten in het schema en de versiebeheerste Drizzle-migratie. Nieuwe demo-werkruimtes krijgen bij aanmaak zes voorbeelden. De datumweergave en herinneringen gaan uit van de Nederlandse/Duitse kalenderdag.
 - De generator vraagt met `includeDeadline=1` een optioneel `deadlineHint` naast de gebruikelijke briefvelden. Het model levert met Structured Outputs een kort citaat; PostAI haalt hieruit alleen een expliciete datum met jaartal. De app berekent geen wettelijke termijnen of bezorggaranties. Controleer de uitkomst aan de hand van het origineel. Alleen de twee meegeleverde scans (gecontroleerd op inhoud) leveren in de demo een voorbeeldvoorstel.
 - Kies **In agenda zetten**, controleer de actiedatum en kies een herinnering. Bij ‘vóór’ of een verlopen datum vul je zelf een dag in. Een nieuw concept en de bijbehorende taak worden in één transactie opgeslagen. Alleen een verwijzing naar het gekozen cliëntprofiel wordt bij de brief bewaard. Bij verwijdering van dat profiel moet je een nieuwe afzender kiezen en de brief controleren.
 - Onder `/agenda` kun je ook losse taken plannen en meerdere acties aan dezelfde brief koppelen. De beveiligde routes `/api/deadlines` en `/api/deadlines/[id]` ondersteunen lezen, aanmaken, wijzigen en verwijderen. Wijzigingen vanuit de app bevatten een revisienummer om overschrijven vanuit een oud tabblad te voorkomen. Het verwijderen van een brief verbreekt alleen de koppeling. Afronden van een taak blijft een expliciete keuze, ook na betaling of verzending.
@@ -53,20 +56,23 @@ Op `/` opent **Probeer de demo** de gedeelde voorbeeldwerkruimte (`demo@postai.a
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL-verbinding |
 | `NEXT_PUBLIC_APP_URL` | Publieke basis-URL voor Stripe-redirects (bijv. `https://postai.example.com`) |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | AI-analyse (zonder sleutel: demo-antwoorden) |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Betalingen (zonder sleutel: demo-betaling) |
-| `ADMIN_PASSWORD` | Toegang tot `/admin` |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | AI-analyse (productie vereist een geldige sleutel) |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Stripe Checkout en ondertekende webhook (productie vereist configuratie) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | E-mailtransport; productie verstuurt geen gesimuleerde e-mails |
+| `POSTAI_SETTINGS_ENCRYPTION_KEY` | Vereiste stabiele 32-byte hex-sleutel voor encryptie van admin-opgeslagen Stripe/SMTP geheimen |
+| `ADMIN_PASSWORD` | Sterk uniek wachtwoord voor toegang tot `/admin` |
 
 ## Stripe
 
 1. Activeer in het Stripe Dashboard **iDEAL**, **PayPal** en **SEPA Direct Debit**.
 2. Voeg een webhook toe op `https://<jouw-domein>/api/stripe/webhook` met de events
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `checkout.session.async_payment_failed` en `checkout.session.expired`.
-3. Zet het signing secret in `STRIPE_WEBHOOK_SECRET`.
+   `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `customer.subscription.created`, `customer.subscription.updated` en
+   `customer.subscription.deleted`.
+3. Zet het signing secret in `STRIPE_WEBHOOK_SECRET` of de afgeschermde admininstellingen.
 
-iDEAL en SEPA zijn asynchrone betaalmethoden; de webhook zet de bestelstatus daarom definitief op
-"betaald". De succespagina verifieert de betaling ook zelf bij Stripe.
+Productie vereist echte Stripe-configuratie; zonder provider wordt checkout geweigerd. iDEAL en SEPA zijn asynchrone betaalmethoden; de webhook synchroniseert de bestelstatus. Betaalde email-credit Checkout Sessions worden idempotent verwerkt. De succespagina verifieert de betaling ook zelf bij Stripe. Bewaar `POSTAI_SETTINGS_ENCRYPTION_KEY` stabiel en beveiligd; verlies of wijziging van de sleutel maakt opgeslagen geheimen onleesbaar.
 
 ## Projectstructuur
 
@@ -159,12 +165,13 @@ src/
 - **AI-analyse:** `POST /api/fill-form` (multipart: `file`, `instruction`, `profile`, `locale`)
   gebruikt `gpt-4o` met Structured Outputs en vult uitsluitend vanuit profiel + instructie in.
   Onbekende velden blijven leeg; zonder sleutel (of voor het demo-account) volgt een
-  gemarkeerd voorbeeld. De meegeleverde `sample-mieterselbstauskunft.png` wordt via de
+  gemarkeerd voorbeeld tijdens lokale ontwikkeling. In productie faalt de functie gesloten
+  als OpenAI ontbreekt. De meegeleverde `sample-mieterselbstauskunft.png` wordt lokaal via de
   bestands-hash herkend voor een realistische demo.
 - **Gratis e-mail:** `POST /api/send-email` (`to`, `subject`, `text`, `pdfBase64`, `filename`,
   optioneel `letterId`) verstuurt de print-PDF als bijlage via SMTP. Limiet: 10 e-mails per
-  uur per gebruiker. Zonder `SMTP_HOST`/`MAIL_FROM` (of voor `demo@postai.app`) antwoordt de
-  route `{ demo: true }` zonder te verzenden. Configureer in productie SPF/DKIM/DMARC voor
+  uur per gebruiker. Zonder `SMTP_HOST`/`MAIL_FROM` retourneert lokale ontwikkeling `{ demo: true }`
+  zonder te verzenden; productie meldt dat de provider ontbreekt. Configureer SPF/DKIM/DMARC voor
   je afzenderdomein.
 - **Per post:** een ingevuld formulier wordt als brief van het type `form` opgeslagen
   (`kind`, `formFields`, `recipientEmail` op `letters`) en loopt via de normale checkout.

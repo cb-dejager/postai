@@ -6,10 +6,22 @@ import { letters, orders } from "@/db/schema";
 import { apiError, appBaseUrl, parseBody } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth/session";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/messages";
-import { activatePro, addEmailCredits, markOrderPaid, resolveStripe } from "@/lib/payments";
-import { CURRENCY, EMAIL_CREDIT_PRICES_CENTS, PRO_PRICE_CENTS, carrierForCountry, shippingAmountCents } from "@/lib/pricing";
+import {
+  activatePro,
+  addEmailCredits,
+  markOrderPaid,
+  resolveStripe,
+} from "@/lib/payments";
+import {
+  CURRENCY,
+  EMAIL_CREDIT_PRICES_CENTS,
+  PRO_PRICE_CENTS,
+  carrierForCountry,
+  shippingAmountCents,
+} from "@/lib/pricing";
 import { fulfillmentIssue } from "@/lib/letters/preflight";
 import { checkoutSchema } from "@/lib/validation";
+import { isProduction } from "@/lib/provider-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +45,17 @@ export async function POST(req: Request) {
   const parsed = await parseBody(req, checkoutSchema);
   if (!parsed.ok) return parsed.response;
 
+  if (isProduction() && !process.env.NEXT_PUBLIC_APP_URL?.trim()) {
+    return apiError("app_url_not_configured", 503);
+  }
+  if (isProduction() && user.email === "demo@postai.app") {
+    return apiError("demo_checkout_disabled", 403);
+  }
   const baseUrl = appBaseUrl(req);
-  // The publicly shared example account uses demo simulated payments.
   const resolvedStripe = await resolveStripe();
+  if (isProduction() && !resolvedStripe)
+    return apiError("payments_not_configured", 503);
+  // In development only, the explicitly shared demo account uses test-mode actions.
   const stripe = user.email === "demo@postai.app" ? null : resolvedStripe;
   const locale = await stripeLocale();
 
@@ -43,7 +63,10 @@ export async function POST(req: Request) {
     if (parsed.data.kind === "subscription") {
       if (!stripe) {
         await activatePro(user.id);
-        return NextResponse.json({ url: `${baseUrl}/checkout/success?plan=pro&demo=1`, demo: true });
+        return NextResponse.json({
+          url: `${baseUrl}/checkout/success?plan=pro&demo=1`,
+          demo: true,
+        });
       }
 
       const session = await stripe.checkout.sessions.create({
@@ -60,7 +83,8 @@ export async function POST(req: Request) {
               recurring: { interval: "month" },
               product_data: {
                 name: "PostAI Pro-abonnement",
-                description: "Onbeperkt brieven & e-mails, voorrang bij het printen",
+                description:
+                  "Onbeperkt brieven & e-mails, voorrang bij het printen",
               },
             },
           },
@@ -77,12 +101,19 @@ export async function POST(req: Request) {
     if (parsed.data.kind === "email_credits") {
       const isBundle = parsed.data.bundle === "bundle_10";
       const credits = isBundle ? 10 : 1;
-      const amountCents = isBundle ? EMAIL_CREDIT_PRICES_CENTS.bundle_10 : EMAIL_CREDIT_PRICES_CENTS.single;
-      const productName = isBundle ? "PostAI — E-mailbundel (10 verzendingen)" : "PostAI — 1 E-mailverzending";
+      const amountCents = isBundle
+        ? EMAIL_CREDIT_PRICES_CENTS.bundle_10
+        : EMAIL_CREDIT_PRICES_CENTS.single;
+      const productName = isBundle
+        ? "PostAI — E-mailbundel (10 verzendingen)"
+        : "PostAI — 1 E-mailverzending";
 
       if (!stripe) {
         await addEmailCredits(user.id, credits);
-        return NextResponse.json({ url: `${baseUrl}/checkout/success?credits=${credits}&demo=1`, demo: true });
+        return NextResponse.json({
+          url: `${baseUrl}/checkout/success?credits=${credits}&demo=1`,
+          demo: true,
+        });
       }
 
       const session = await stripe.checkout.sessions.create({
@@ -105,7 +136,11 @@ export async function POST(req: Request) {
         ],
         success_url: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}&credits=${credits}`,
         cancel_url: `${baseUrl}/checkout?cancelled=1`,
-        metadata: { userId: user.id, kind: "email_credits", credits: String(credits) },
+        metadata: {
+          userId: user.id,
+          kind: "email_credits",
+          credits: String(credits),
+        },
       });
 
       return NextResponse.json({ url: session.url });
@@ -121,7 +156,8 @@ export async function POST(req: Request) {
 
     if (!letter) return apiError("not_found", 404);
     if (letter.status === "sent") return apiError("letter_already_sent", 409);
-    if (letter.usesClientProfile && !letter.senderProfileId) return apiError("sender_missing", 422);
+    if (letter.usesClientProfile && !letter.senderProfileId)
+      return apiError("sender_missing", 422);
     const issue = fulfillmentIssue(letter);
     if (issue) return apiError(issue, 422);
 
@@ -143,13 +179,20 @@ export async function POST(req: Request) {
           kind: letter.kind === "form" ? "form" : "letter",
           title: letter.title,
           sender,
-          recipient: { name: letter.recipientName, line1: letter.recipientLine1, line2: letter.recipientLine2 },
+          recipient: {
+            name: letter.recipientName,
+            line1: letter.recipientLine1,
+            line2: letter.recipientLine2,
+          },
           recipientEmail: letter.recipientEmail || undefined,
           reference: letter.reference,
           subject: letter.subject,
           body: letter.body,
           formFields: Array.isArray(letter.formFields)
-            ? letter.formFields.map((field) => ({ label: field.label, value: field.value }))
+            ? letter.formFields.map((field) => ({
+                label: field.label,
+                value: field.value,
+              }))
             : undefined,
           formImageBase64: letter.formImageBase64 || undefined,
           letterDate: now.toISOString(),
@@ -157,15 +200,23 @@ export async function POST(req: Request) {
       })
       .returning();
 
-    await db.update(letters).set({ status: "ordered", updatedAt: now }).where(eq(letters.id, letter.id));
+    await db
+      .update(letters)
+      .set({ status: "ordered", updatedAt: now })
+      .where(eq(letters.id, letter.id));
 
     if (!stripe) {
       await markOrderPaid(order.id, "demo");
-      return NextResponse.json({ url: `${baseUrl}/checkout/success?order=${order.id}&demo=1`, demo: true });
+      return NextResponse.json({
+        url: `${baseUrl}/checkout/success?order=${order.id}&demo=1`,
+        demo: true,
+      });
     }
 
     const productName =
-      shippingMethod === "registered" ? "PostAI – Aangetekend / Einschreiben" : "PostAI – Standaard brief";
+      shippingMethod === "registered"
+        ? "PostAI – Aangetekend / Einschreiben"
+        : "PostAI – Standaard brief";
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",

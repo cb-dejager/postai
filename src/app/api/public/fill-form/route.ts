@@ -4,12 +4,18 @@ import { apiError } from "@/lib/api";
 import { fillFormFromDocument } from "@/lib/letters/forms";
 import { formatLetterDate } from "@/lib/format";
 import { guestKey, rateLimit } from "@/lib/rate-limit";
+import { ProviderNotConfiguredError } from "@/lib/provider-errors";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 
@@ -22,7 +28,10 @@ const profileSchema = z.object({
   email: z.string().max(255).optional(),
   phone: z.string().max(40).optional(),
   birthDate: z.string().max(20).optional(),
-  references: z.array(z.object({ label: z.string().max(80), value: z.string().max(200) })).max(30).optional(),
+  references: z
+    .array(z.object({ label: z.string().max(80), value: z.string().max(200) }))
+    .max(30)
+    .optional(),
 });
 
 function parseJsonField(value: FormDataEntryValue | null): unknown {
@@ -39,11 +48,18 @@ function parseJsonField(value: FormDataEntryValue | null): unknown {
  * Nothing is stored: no account, no letter, no upload. Per-IP rate limited.
  */
 export async function POST(req: Request) {
-  const limit = rateLimit(`public-fill:${guestKey(req)}`, MAX_PER_WINDOW, WINDOW_MS);
+  const limit = rateLimit(
+    `public-fill:${guestKey(req)}`,
+    MAX_PER_WINDOW,
+    WINDOW_MS,
+  );
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      },
     );
   }
 
@@ -55,13 +71,16 @@ export async function POST(req: Request) {
   }
 
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return apiError("file_required", 422);
+  if (!(file instanceof File) || file.size === 0)
+    return apiError("file_required", 422);
 
   const mimeType = file.type === "image/jpg" ? "image/jpeg" : file.type;
   if (!ALLOWED_TYPES.has(mimeType)) return apiError("file_type", 415);
   if (file.size > MAX_BYTES) return apiError("file_too_large", 413);
 
-  const parsedProfile = profileSchema.safeParse(parseJsonField(form.get("profile")));
+  const parsedProfile = profileSchema.safeParse(
+    parseJsonField(form.get("profile")),
+  );
   if (!parsedProfile.success) return apiError("invalid_input", 422);
   const profile = parsedProfile.data;
 
@@ -86,8 +105,9 @@ export async function POST(req: Request) {
       },
       locale: form.get("locale") === "de" ? "de" : "nl",
       today: formatLetterDate(),
-      // Guests always start in the sample mode; no account data is touched.
-      demoAccount: true,
+      // The public tool uses the real configured provider in production. In local
+      // development, a missing key still yields a clearly labelled sample.
+      demoAccount: false,
     });
 
     return NextResponse.json(
@@ -106,7 +126,12 @@ export async function POST(req: Request) {
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
-    console.error("[public/fill-form] failed", error instanceof Error ? error.name : "unknown");
+    if (error instanceof ProviderNotConfiguredError)
+      return apiError("provider_not_configured", 503);
+    console.error(
+      "[public/fill-form] failed",
+      error instanceof Error ? error.name : "unknown",
+    );
     return apiError("ai_failed", 502);
   }
 }

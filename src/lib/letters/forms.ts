@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 import OpenAI from "openai";
+import {
+  isProduction,
+  ProviderNotConfiguredError,
+} from "@/lib/provider-errors";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
@@ -42,7 +46,10 @@ const fillOutputSchema = z.object({
   summary: z.string(),
 });
 
-export const fillResponseFormat = zodResponseFormat(fillOutputSchema, "postai_form");
+export const fillResponseFormat = zodResponseFormat(
+  fillOutputSchema,
+  "postai_form",
+);
 
 export interface FilledField {
   id: string;
@@ -133,17 +140,27 @@ function extrasFromInstruction(instruction: string): Record<string, string> {
 
 // Hash of the bundled sample scan. Never attribute a sample result to a different upload,
 // even if the filename is identical.
-const MIETER_SAMPLE_HASH = "37b334af050a854bc442dc66f3cc5058d25d7eac6bb729d0b0b219cb0ec573e6";
+const MIETER_SAMPLE_HASH =
+  "37b334af050a854bc442dc66f3cc5058d25d7eac6bb729d0b0b219cb0ec573e6";
 
 function withIds(rows: Array<{ label: string; value: string }>): FilledField[] {
-  return rows.map((row, index) => ({ id: `field-${index + 1}`, label: row.label, value: row.value }));
+  return rows.map((row, index) => ({
+    id: `field-${index + 1}`,
+    label: row.label,
+    value: row.value,
+  }));
 }
 
 /** Deterministic, clearly marked sample. Prefills only profile data + instruction-derived extras. */
-function buildDemoForm(input: FillFormInput, sampleKind: "mieter" | null): FilledForm {
+function buildDemoForm(
+  input: FillFormInput,
+  sampleKind: "mieter" | null,
+): FilledForm {
   const { profile, instruction } = input;
   const { first, last } = splitName(profile.fullName);
-  const city = [profile.postalCode.trim(), profile.city.trim()].filter(Boolean).join(" ");
+  const city = [profile.postalCode.trim(), profile.city.trim()]
+    .filter(Boolean)
+    .join(" ");
   const extras = extrasFromInstruction(instruction);
 
   const base = [
@@ -181,7 +198,10 @@ function buildDemoForm(input: FillFormInput, sampleKind: "mieter" | null): Fille
   }
 
   return {
-    title: input.locale === "de" ? "Ausgefülltes Formular (Beispiel)" : "Ingevuld formulier (voorbeeld)",
+    title:
+      input.locale === "de"
+        ? "Ausgefülltes Formular (Beispiel)"
+        : "Ingevuld formulier (voorbeeld)",
     language: input.locale,
     recipient: { name: "", line1: "", line2: "", email: "" },
     fields: withIds(base),
@@ -197,7 +217,10 @@ export async function fillFormFromDocument(
 ): Promise<{ form: FilledForm; demo: boolean }> {
   const apiKey = input.demoAccount ? undefined : process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    const hash = createHash("sha256").update(input.document.buffer).digest("hex");
+    if (isProduction()) throw new ProviderNotConfiguredError("openai");
+    const hash = createHash("sha256")
+      .update(input.document.buffer)
+      .digest("hex");
     const sampleKind = hash === MIETER_SAMPLE_HASH ? ("mieter" as const) : null;
     return { form: buildDemoForm(input, sampleKind), demo: true };
   }
@@ -206,7 +229,10 @@ export async function fillFormFromDocument(
   const dataUrl = `data:${input.document.mimeType};base64,${input.document.buffer.toString("base64")}`;
   const documentPart: OpenAI.Chat.ChatCompletionContentPart =
     input.document.mimeType === "application/pdf"
-      ? { type: "file", file: { filename: input.document.fileName, file_data: dataUrl } }
+      ? {
+          type: "file",
+          file: { filename: input.document.fileName, file_data: dataUrl },
+        }
       : { type: "image_url", image_url: { url: dataUrl, detail: "high" } };
 
   const completion = await client.chat.completions.parse({
@@ -216,7 +242,13 @@ export async function fillFormFromDocument(
     response_format: fillResponseFormat,
     messages: [
       { role: "system", content: FORM_SYSTEM_PROMPT },
-      { role: "user", content: [{ type: "text", text: buildFormUserText(input) }, documentPart] },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: buildFormUserText(input) },
+          documentPart,
+        ],
+      },
     ],
   });
 

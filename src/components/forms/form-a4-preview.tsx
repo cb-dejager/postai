@@ -1,10 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, FileText, Layers, Printer } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileText,
+  Layers,
+  Printer,
+} from "lucide-react";
 import type { jsPDF } from "jspdf";
 import { DIN5008 as L } from "@/lib/letters/layout";
-import { downloadFormPdf, typesetForm, type PrintableForm } from "@/lib/pdf/form-pdf";
+import {
+  downloadFormPdf,
+  typesetForm,
+  type PrintableForm,
+} from "@/lib/pdf/form-pdf";
 import { Modal } from "@/components/ui/modal";
 import { Button, IconButton, Spinner } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
@@ -43,9 +54,13 @@ export function FormA4Preview({
   const [metrics, setMetrics] = useState<jsPDF | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const hasOverlayFields = form.fields.some((f) => f.x !== undefined && f.y !== undefined);
+  const hasOverlayFields = form.fields.some(
+    (f) => f.x !== undefined && f.y !== undefined,
+  );
   const canUseOverlay = Boolean(form.backgroundImage) && hasOverlayFields;
-  const [overlayPreference, setOverlayPreference] = useState<boolean | null>(null);
+  const [overlayPreference, setOverlayPreference] = useState<boolean | null>(
+    null,
+  );
   const useOverlay = overlayPreference ?? canUseOverlay;
 
   useEffect(() => {
@@ -69,7 +84,10 @@ export function FormA4Preview({
     };
   }, []);
 
-  const layout = useMemo(() => (metrics ? typesetForm(metrics, form) : null), [metrics, form]);
+  const layout = useMemo(
+    () => (metrics ? typesetForm(metrics, form) : null),
+    [metrics, form],
+  );
   const count = layout?.sheets.length ?? 1;
   const current = Math.min(page, count - 1);
   const signature = form.sender.signatureDataUrl;
@@ -84,7 +102,9 @@ export function FormA4Preview({
               type="button"
               onClick={() => setOverlayPreference(true)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
-                useOverlay ? "bg-white text-accent shadow-xs ring-1 ring-line-strong font-bold" : "text-mute hover:text-ink"
+                useOverlay
+                  ? "bg-white text-accent shadow-xs ring-1 ring-line-strong font-bold"
+                  : "text-mute hover:text-ink"
               }`}
             >
               <Layers className="size-3.5" aria-hidden />
@@ -94,7 +114,9 @@ export function FormA4Preview({
               type="button"
               onClick={() => setOverlayPreference(false)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
-                !useOverlay ? "bg-white text-ink shadow-xs ring-1 ring-line-strong font-bold" : "text-mute hover:text-ink"
+                !useOverlay
+                  ? "bg-white text-ink shadow-xs ring-1 ring-line-strong font-bold"
+                  : "text-mute hover:text-ink"
               }`}
             >
               <FileText className="size-3.5" aria-hidden />
@@ -102,7 +124,9 @@ export function FormA4Preview({
             </button>
           </div>
           <span className="text-[11px] font-medium text-mute hidden sm:inline">
-            {useOverlay ? t("form.originalLayoutPreserved") : t("form.cleanTableMode")}
+            {useOverlay
+              ? t("form.originalLayoutPreserved")
+              : t("form.cleanTableMode")}
           </span>
         </div>
       ) : null}
@@ -118,7 +142,10 @@ export function FormA4Preview({
 
       {/* VISUAL ORIGINAL SCAN OVERLAY MODE (Stirling-PDF style) */}
       {useOverlay && form.backgroundImage ? (
-        <div id={printable ? "print-area" : undefined} className="relative aspect-[210/297] w-full overflow-hidden rounded-[1.2rem] bg-white shadow-[0_24px_60px_-34px_#16151a55] ring-1 ring-line-strong">
+        <div
+          id={printable ? "print-area" : undefined}
+          className="relative aspect-[210/297] w-full overflow-hidden rounded-[1.2rem] bg-white shadow-[0_24px_60px_-34px_#16151a55] ring-1 ring-line-strong"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={form.backgroundImage}
@@ -151,7 +178,7 @@ export function FormA4Preview({
               >
                 {field.value}
               </div>
-            ) : null
+            ) : null,
           )}
 
           {/* Signature overlaid on signature line */}
@@ -194,23 +221,39 @@ export function FormA4Preview({
         /* STANDARD DIN 5008 CLEAN TABLE LAYOUT */
         <>
           {layout && !layout.windowFits && (
-            <p className="no-print mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">
+            <p
+              className="no-print mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800"
+              role="alert"
+            >
               {t("gen.addressTooLong")}
             </p>
           )}
           {layout && count > 1 && (
             <div className="no-print mb-3 flex items-center justify-center gap-3 rounded-full border border-line bg-white p-1 text-xs font-semibold tabular-nums">
-              <IconButton label={t("gen.prevPage")} disabled={!current} onClick={() => setPage(current - 1)}>
+              <IconButton
+                label={t("gen.prevPage")}
+                disabled={!current}
+                onClick={() => setPage(current - 1)}
+              >
                 <ChevronLeft size={16} aria-hidden />
               </IconButton>
-              <span aria-live="polite">{t("gen.pageOf", { page: current + 1, total: count })}</span>
-              <IconButton label={t("gen.nextPage")} disabled={current + 1 === count} onClick={() => setPage(current + 1)}>
+              <span aria-live="polite">
+                {t("gen.pageOf", { page: current + 1, total: count })}
+              </span>
+              <IconButton
+                label={t("gen.nextPage")}
+                disabled={current + 1 === count}
+                onClick={() => setPage(current + 1)}
+              >
                 <ChevronRight size={16} aria-hidden />
               </IconButton>
             </div>
           )}
           {layout && (
-            <div id={printable ? "print-area" : undefined} data-window-fits={layout.windowFits}>
+            <div
+              id={printable ? "print-area" : undefined}
+              data-window-fits={layout.windowFits}
+            >
               {layout.sheets.map((sheet, index) => (
                 <div
                   key={index}
@@ -228,18 +271,20 @@ export function FormA4Preview({
                   >
                     {index === 0 &&
                       showFoldMarks &&
-                      [L.foldMark1Mm, L.punchMarkMm, L.foldMark2Mm].map((top) => (
-                        <span
-                          key={top}
-                          className="absolute left-0"
-                          style={{
-                            top: mm(top),
-                            width: mm(top === L.punchMarkMm ? 7 : 5),
-                            borderTop: "0.2mm solid #afafaf",
-                          }}
-                          aria-hidden
-                        />
-                      ))}
+                      [L.foldMark1Mm, L.punchMarkMm, L.foldMark2Mm].map(
+                        (top) => (
+                          <span
+                            key={top}
+                            className="absolute left-0"
+                            style={{
+                              top: mm(top),
+                              width: mm(top === L.punchMarkMm ? 7 : 5),
+                              borderTop: "0.2mm solid #afafaf",
+                            }}
+                            aria-hidden
+                          />
+                        ),
+                      )}
                     {sheet.separators.map((top, i) => (
                       <span
                         key={i}
@@ -257,7 +302,11 @@ export function FormA4Preview({
                       <div
                         key={i}
                         className={`absolute leading-none whitespace-pre ${bold ? "font-bold" : ""} ${toneClass[tone]}`}
-                        style={{ left: mm(x), top: mm(y), fontSize: `${size}pt` }}
+                        style={{
+                          left: mm(x),
+                          top: mm(y),
+                          fontSize: `${size}pt`,
+                        }}
                       >
                         {text}
                       </div>
@@ -325,10 +374,18 @@ export function FormPreviewModal({
       size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={() => window.print()} icon={<Printer className="size-4" aria-hidden />}>
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            icon={<Printer className="size-4" aria-hidden />}
+          >
             {t("common.print")}
           </Button>
-          <Button loading={downloading} onClick={onDownload} icon={<Download className="size-4" aria-hidden />}>
+          <Button
+            loading={downloading}
+            onClick={onDownload}
+            icon={<Download className="size-4" aria-hidden />}
+          >
             {t("admin.downloadPdf")}
           </Button>
         </>

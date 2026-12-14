@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — Production safety, payment, encryption, and test phase (local only)
+
+- Added fail-closed production behavior for absent providers, restricted shared demo-account/seed flows in production, and aligned Stripe checkout/webhook credential resolution.
+- Added AES-256-GCM encryption for admin-entered Stripe/SMTP secrets; production refuses legacy plaintext secrets. Added subscription state fields, subscription webhook handling, and transactional idempotent email-credit grants keyed by Stripe Checkout Session ID.
+- Made Drizzle configuration consume `DATABASE_URL`; generated a reviewed baseline migration for 11 tables and subscription/credit-grant fields. Migration is not applied.
+- Added six focused unit tests for secure-settings cryptography and missing OpenAI behavior for letter/form generation. Node 24.23.0 tests, `db:check`, typecheck, lint, and production build pass with placeholder DB/app settings. No real DB or external provider was used.
+- Database-backed webhook idempotency/subscription tests remain blocked because this workspace has no Docker, `psql`, or local PostgreSQL. Existing Playwright E2E tests also await a disposable isolated Postgres DB. The generated migration remains unexecuted.
+- Updated project/deployment/next-action records. Changes remain local; private GitHub authorization is still missing; no push, production data change, financial transaction, email, or deployment occurred.
+
 ## 2026-12-02 — Initial production-readiness audit (local only)
 
 - Verified public source archive at commit `782a2d3be65d304685ff5159c9db561ee9e5deb3`; ZIP integrity, size, SHA-256, and member paths checked. Preserved original ZIP and expanded source in the working repository.
