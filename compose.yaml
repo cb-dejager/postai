@@ -1,0 +1,115 @@
+name: postai
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postai
+      POSTGRES_USER: postai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique PostAI database password in Dokploy}
+    volumes:
+      - postai_pgdata:/var/lib/postgresql/data
+    networks:
+      - postai-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postai -d postai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: &default-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  web:
+    image: ${POSTAI_IMAGE:-postai:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set the approved public HTTPS URL}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL:?Set the PostAI-only PostgreSQL URL}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set the approved public HTTPS URL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set a strong unique admin password}
+      POSTAI_SETTINGS_ENCRYPTION_KEY: ${POSTAI_SETTINGS_ENCRYPTION_KEY:?Set a stable 32-byte hex encryption key}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    expose:
+      - "3000"
+    networks:
+      - postai-internal
+      - dokploy-network
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.postai-http.rule: "Host(`${POSTAI_DOMAIN:?Set POSTAI_DOMAIN}`)"
+      traefik.http.routers.postai-http.entrypoints: web
+      traefik.http.routers.postai-http.middlewares: postai-force-https
+      traefik.http.middlewares.postai-force-https.redirectscheme.scheme: https
+      traefik.http.middlewares.postai-force-https.redirectscheme.permanent: "true"
+      traefik.http.routers.postai.rule: "Host(`${POSTAI_DOMAIN:?Set POSTAI_DOMAIN}`)"
+      traefik.http.routers.postai.entrypoints: websecure
+      traefik.http.routers.postai.tls: "true"
+      traefik.http.routers.postai.tls.certresolver: letsencrypt
+      traefik.http.services.postai.loadbalancer.server.port: "3000"
+    logging: *default-logging
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrate
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set the PostAI-only PostgreSQL URL}
+    networks:
+      - postai-internal
+    logging: *default-logging
+
+networks:
+  postai-internal:
+    internal: true
+  dokploy-network:
+    external: true
+
+volumes:
+  postai_pgdata:

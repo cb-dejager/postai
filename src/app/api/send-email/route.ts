@@ -1,0 +1,139 @@
+import { NextResponse } from "next/server";
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { letters, users } from "@/db/schema";
+import { apiError, parseBody } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth/session";
+import { decodePdf, isSmtpConfigured, sendPdfEmail } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
+import { FREE_EMAILS_PER_ACCOUNT } from "@/lib/pricing";
+import { sendEmailSchema, UUID_RE } from "@/lib/validation";
+import {
+  isProduction,
+  ProviderNotConfiguredError,
+} from "@/lib/provider-errors";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const WINDOW_MS = 60 * 60 * 1000;
+const MAX_PER_WINDOW = 20;
+
+/**
+ * POST /api/send-email – email delivery of the generated print PDF.
+ * Body: { to, subject, text, pdfBase64, filename, letterId? }
+ *
+ * Enforces email allowance:
+ * - Pro plan: unlimited emails
+ * - Email credits: decrements user.emailCredits
+ * - Free tier: 3 free emails per account, then returns 402 email_quota_exceeded
+ */
+export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return apiError("unauthorized", 401);
+
+  const parsed = await parseBody(req, sendEmailSchema);
+  if (!parsed.ok) return parsed.response;
+  const data = parsed.data;
+
+  if (data.letterId) {
+    if (!UUID_RE.test(data.letterId)) return apiError("invalid_id", 400);
+    const [letter] = await db
+      .select({ id: letters.id })
+      .from(letters)
+      .where(and(eq(letters.id, data.letterId), eq(letters.userId, user.id)))
+      .limit(1);
+    if (!letter) return apiError("not_found", 404);
+  }
+
+  const pdf = decodePdf(data.pdfBase64);
+  if (!pdf) return apiError("invalid_input", 422);
+
+  if (!rateLimit(`email:${user.id}`, MAX_PER_WINDOW, WINDOW_MS).allowed) {
+    return apiError("too_many_requests", 429);
+  }
+
+  const smtpActive = await isSmtpConfigured();
+  if (isProduction() && user.email === "demo@postai.app")
+    return apiError("demo_account_disabled", 403);
+  if (isProduction() && !smtpActive)
+    return apiError("provider_not_configured", 503);
+
+  // Quota check
+  const isPro = user.plan === "pro";
+  const hasCredits = (user.emailCredits ?? 0) > 0;
+  const freeUsed = user.freeEmailsUsed ?? 0;
+  const canSendFree = freeUsed < FREE_EMAILS_PER_ACCOUNT;
+
+  if (!isPro && !hasCredits && !canSendFree) {
+    return NextResponse.json(
+      {
+        error: "email_quota_exceeded",
+        quotaExceeded: true,
+        freeEmailsUsed: freeUsed,
+        freeEmailsMax: FREE_EMAILS_PER_ACCOUNT,
+      },
+      { status: 402 },
+    );
+  }
+
+  // Deduct allowance in database
+  if (!isPro) {
+    if (hasCredits) {
+      await db
+        .update(users)
+        .set({ emailCredits: sql`GREATEST(0, ${users.emailCredits} - 1)` })
+        .where(eq(users.id, user.id));
+    } else {
+      await db
+        .update(users)
+        .set({ freeEmailsUsed: sql`${users.freeEmailsUsed} + 1` })
+        .where(eq(users.id, user.id));
+    }
+  }
+
+  // Development-only example accounts and missing dev SMTP remain visibly simulated.
+  if (!smtpActive || user.email === "demo@postai.app") {
+    return NextResponse.json(
+      {
+        ok: true,
+        demo: true,
+        freeEmailsRemaining: isPro
+          ? null
+          : hasCredits
+            ? null
+            : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  try {
+    const { demo } = await sendPdfEmail({
+      to: data.to,
+      subject: data.subject,
+      text: data.text,
+      pdf,
+      filename: data.filename,
+      senderName: user.name,
+    });
+    return NextResponse.json(
+      {
+        ok: true,
+        demo,
+        freeEmailsRemaining: isPro
+          ? null
+          : hasCredits
+            ? null
+            : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error(
+      "[send-email] delivery failed",
+      error instanceof Error ? error.message : "unknown",
+    );
+    return apiError("email_failed", 502);
+  }
+}
