@@ -40,5 +40,5 @@ Existing Compose projects observed: `authentik`, `collabrains-prod-01`, `netbird
 
 - DNS currently points `postai.collabrains.nl` to this host; route/certificate is not deployed.
 - `dokploy-network` is attachable and the existing app uses the `letsencrypt` resolver, giving a compatible pattern for a separate PostAI service.
-- No PostAI containers, volumes, database, Compose project, or Traefik labels were created during this read-only survey.
-- Host clock discrepancy is a concrete blocker for reliable release timestamps and TLS checks until corrected/confirmed.
+- Latest read-only check from the current work session (2026-12-14 02:17 UTC): the SSH identity itself cannot access `/var/run/docker.sock`, but `sudo -n docker` is allowed. The successful `sudo -n` inventory showed no PostAI containers, volumes, or networks. No PostAI database/Compose project/router was created by this work. Existing listed production projects were not changed.
+- At that check the host clock was still 2026-12-14, 12 days ahead of the Arena session date 2026-12-02. This discrepancy remains a concrete blocker for reliable release timestamps and TLS validation until the owner/admin confirms or corrects it.

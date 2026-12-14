@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 — Post-commit server state recheck (read-only)
+
+- Rechecked the existing server over SSH. The host clock remains 2026-12-14 UTC (12 days ahead of the session date). Direct Docker-socket access is denied to the SSH identity; passwordless sudo permits read-only Docker inventory.
+- Confirmed no PostAI containers, volumes, or networks currently exist. Existing production project containers were visible but left untouched. Updated server/project records; no production changes were made.
+
 ## 2026-12-02 — Production safety, payment, encryption, and test phase (local only)
 
 - Added fail-closed production behavior for absent providers, restricted shared demo-account/seed flows in production, and aligned Stripe checkout/webhook credential resolution.

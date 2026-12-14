@@ -28,5 +28,5 @@
 - Read-only host, Docker/Compose, Dokploy, proxy, domains, networks, database/volume, backup, and resource facts are in `SERVER_INVENTORY.md`. Existing projects and databases were not modified for PostAI.
 - `postai.collabrains.nl` resolves to the host but has no PostAI router or trusted certificate. Confirm domain approval before enabling it.
 - Existing backup systems are for other projects. PostAI needs its own isolated database, protected backups, integrity checks, and restore drill before launch.
-- No PostAI service, database, volume, Compose project, or route exists. The host clock discrepancy and high swap use should be checked/monitored.
+- A fresh read-only server check at 2026-12-14 02:17 UTC confirmed no PostAI containers, volumes, or networks; `sudo -n docker` is required because the SSH user cannot directly access Docker's socket. No PostAI Compose project/database/router was created. The host clock is still 12 days ahead of the Arena date, and previously observed high swap use should be checked/monitored.
 - Legal copy in the app is product copy, not legal approval. Privacy/terms, data retention/deletion, processor/controller agreements, consumer/payment/shipping disclosures, and postal fulfillment still require owner/legal review.
