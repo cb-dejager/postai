@@ -11,11 +11,11 @@ umask 077
 readonly EXPECTED_HOST="cbhq002"
 readonly OLLAMA_IMAGE="ollama/ollama:0.40.22"
 readonly APP_URL="https://postai.collabrains.nl"
-readonly MIN_AVAILABLE_KIB=$((4 * 1024 * 1024)) # 4 GiB: live gate before model work
+readonly MIN_AVAILABLE_KIB=$((3584 * 1024)) # 3.5 GiB: live gate before model work
 readonly MIN_ROOT_DISK_KIB=$((10 * 1024 * 1024))
-readonly MEMORY_LIMIT="3g"
-readonly CPU_LIMIT="2.0"
-readonly MODEL_CANDIDATES=("qwen3:0.6b" "qwen3:1.7b")
+readonly MEMORY_LIMIT="2g"
+readonly CPU_LIMIT="1.5"
+readonly MODEL_CANDIDATES=("qwen2.5:0.5b")
 
 if [[ "${1:-}" == "--help" ]]; then
   cat <<'HELP'
@@ -24,8 +24,8 @@ Usage: sudo bash scripts/postai-cbhq002-ollama-bootstrap.sh
 Guarded one-host bootstrap for the existing cbhq002 PostAI project. Requires
 fresh host capacity, healthy PostAI web/db containers, Docker Compose, curl,
 Python 3, TLS-valid https://postai.collabrains.nl, and the PostAI admin password.
-It tries qwen3:0.6b, then qwen3:1.7b only if the smaller model fails synthetic
-Dutch/German JSON extraction tests. Ollama is CPU-only, memory-capped, and has
+It tests only qwen2.5:0.5b and proceeds only if synthetic Dutch/German JSON
+extraction tests pass. Ollama is CPU-only, memory-capped, and has
 no published host port. Settings are changed through the authenticated admin
 API only after model tests pass.
 
@@ -78,8 +78,8 @@ printf 'host=%s mem_available=%.2fGiB swap_free=%.2fGiB docker_disk_available=%.
   "$(awk -v k="$swap_free_kib" 'BEGIN {print k/1048576}')" \
   "$(awk -v k="$root_available_kib" 'BEGIN {print k/1048576}')" \
   "$load_1"
-(( mem_available_kib >= MIN_AVAILABLE_KIB )) || die "Need at least 4 GiB MemAvailable before inference; no model will be pulled."
-(( swap_free_kib >= 1024 * 1024 )) || die "Need at least 1 GiB free swap before inference; no model will be pulled."
+(( mem_available_kib >= MIN_AVAILABLE_KIB )) || die "Need at least 3.5 GiB MemAvailable before inference; no model will be pulled."
+(( swap_free_kib >= 512 * 1024 )) || die "Need at least 512 MiB free swap before inference; no model will be pulled."
 (( root_available_kib >= MIN_ROOT_DISK_KIB )) || die "Need at least 10 GiB free on Docker storage; no model will be pulled."
 awk -v avg="$load_1" 'BEGIN {exit !(avg < 4.0)}' || die "Host load average is too high for a model test; retry later."
 
