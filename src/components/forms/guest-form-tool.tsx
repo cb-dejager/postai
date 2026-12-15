@@ -36,7 +36,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 const SAMPLE = {
   path: "/images/sample-mieterselbstauskunft.png",
-  fileName: "mieterselbstauskunft.jpg",
+  fileName: "mieterselbstauskunft.png",
   instruction: "2 Personen, keine Kinder, Nichtraucher, keine Haustiere, Mietbeginn 01.04.2026",
 };
 

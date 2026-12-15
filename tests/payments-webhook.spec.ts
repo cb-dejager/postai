@@ -2,12 +2,15 @@ import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { eq } from "drizzle-orm";
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { db } from "../src/db";
 import { stripeCreditGrants, users } from "../src/db/schema";
 
 const baseURL = "http://localhost:3000";
 test.use({ baseURL });
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+const webhookSecret = process.env.RUN_LOCAL_STRIPE_WEBHOOK_E2E === "1"
+  ? process.env.STRIPE_WEBHOOK_SECRET ?? ""
+  : "";
 const localDatabase = ["localhost", "127.0.0.1"].includes(
   new URL(process.env.DATABASE_URL ?? "postgresql://absent").hostname,
 );
@@ -57,11 +60,10 @@ test("duplicate paid Checkout Session webhook grants email credits once", async 
   test.skip(
     !localDatabase ||
       !webhookSecret ||
-      !process.env.STRIPE_SECRET_KEY ||
+      process.env.RUN_LOCAL_STRIPE_WEBHOOK_E2E !== "1" ||
       !process.env.DATABASE_URL,
-    "Requires an isolated local DB and test-only Stripe credentials",
+    "Requires the isolated DB and explicit local synthetic-webhook mode",
   );
-  const { db } = await import("../src/db");
   const user = await createSyntheticUser(request);
   const sessionId = `cs_test_${randomUUID()}`;
   const session = {
@@ -112,11 +114,10 @@ test("subscription lifecycle webhook updates entitlement and refuses another sub
   test.skip(
     !localDatabase ||
       !webhookSecret ||
-      !process.env.STRIPE_SECRET_KEY ||
+      process.env.RUN_LOCAL_STRIPE_WEBHOOK_E2E !== "1" ||
       !process.env.DATABASE_URL,
-    "Requires an isolated local DB and test-only Stripe credentials",
+    "Requires the isolated DB and explicit local synthetic-webhook mode",
   );
-  const { db } = await import("../src/db");
   const user = await createSyntheticUser(request);
   const subscriptionId = `sub_test_${randomUUID()}`;
   const subscription = (status: string, id = subscriptionId) => ({

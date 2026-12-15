@@ -2,6 +2,9 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { config } from "dotenv";
+import { eq } from "drizzle-orm";
+import { db } from "../src/db";
+import { users } from "../src/db/schema";
 
 config({ path: [".env.local", ".env"], quiet: true });
 const baseURL = "http://localhost:3000";
@@ -48,6 +51,42 @@ test("fill-form demo maps profile fields and detects the bundled sample", async 
   expect(byLabel["Arbeitgeber"]).toBe("");
 });
 
+test("sample-letter generator uses clearly synthetic recipients and a future example deadline", async ({ request }) => {
+  await loginDemo(request);
+  for (const sample of [
+    {
+      path: "public/images/sample-belastingdienst-brief.png",
+      recipient: "PostAI Voorbeeldloket",
+      reference: "DEMO-9023.441",
+      deadline: "2027-01-15",
+    },
+    {
+      path: "public/images/sample-finanzamt-brief.png",
+      recipient: "PostAI Musterstelle",
+      reference: "DEMO-201-5043",
+      deadline: "2027-01-15",
+    },
+  ]) {
+    const buffer = await readFile(sample.path);
+    const response = await request.post("/api/generate-letter", {
+      multipart: {
+        file: { name: "synthetic-sample.png", mimeType: "image/png", buffer },
+        instruction: "",
+        profile: JSON.stringify(PROFILE),
+        includeDeadline: "1",
+      },
+    });
+    expect(response.status()).toBe(200);
+    const letter = await response.json();
+    expect(letter.demo).toBe(true);
+    expect(letter.ontvanger_naam).toBe(sample.recipient);
+    expect(letter.referentie).toBe(sample.reference);
+    expect(letter.deadlineHint.date).toBe(sample.deadline);
+    expect(letter.brief_inhoud).toMatch(/test/i);
+    expect(letter.ontvanger_naam).not.toMatch(/Belastingdienst|Finanzamt/);
+  }
+});
+
 test("fill-form demo never invents recipient or reference for unknown files", async ({ request }) => {
   await loginDemo(request);
   const buffer = await readFile("public/images/step-document.webp");
@@ -81,15 +120,51 @@ test("send-email validates input and stays in demo without SMTP", async ({ reque
   expect((await ok.json()).demo).toBe(true);
 });
 
+test("email delivery refuses a saved letter with unresolved template placeholders", async ({ request }) => {
+  const url = new URL(process.env.DATABASE_URL || "postgresql://absent");
+  test.skip(!["localhost", "127.0.0.1"].includes(url.hostname), "Isolated local database only");
+  const email = `postai-placeholder-${randomUUID()}@example.invalid`;
+  const registered = await request.post("/api/auth/register", {
+    data: { name: "Placeholder Test", email, password: randomUUID() },
+  });
+  expect(registered.status()).toBe(201);
+  try {
+    const created = await request.post("/api/letters", {
+      data: {
+        title: "Fristverlängerung",
+        subject: "Antrag bis [gewünschtes Datum]",
+        body: "Bitte verlängern Sie die Frist bis zum [gewünschtes Datum].",
+        recipientName: "Finanzamt",
+        recipientLine1: "Musterstraße 1",
+        recipientLine2: "12345 Berlin",
+        sourceKind: "none",
+      },
+    });
+    expect(created.status()).toBe(201);
+    const letter = await created.json();
+    const response = await request.post("/api/send-email", {
+      data: {
+        to: "recipient@example.invalid",
+        subject: "Fristverlängerung",
+        text: "Anbei finden Sie das Schreiben.",
+        pdfBase64: Buffer.from(`%PDF-1.4\\n${"0".repeat(120)}`).toString("base64"),
+        filename: "brief.pdf",
+        letterId: letter.id,
+      },
+    });
+    expect(response.status()).toBe(422);
+    expect((await response.json()).error).toBe("unfinished_template");
+  } finally {
+    await db.delete(users).where(eq(users.email, email));
+  }
+});
+
 test("form letter postal flow stores structured fields in the paid snapshot", async ({ request }) => {
   const url = new URL(process.env.DATABASE_URL || "postgresql://absent");
   test.skip(
     !!process.env.STRIPE_SECRET_KEY || !!process.env.OPENAI_API_KEY || !["localhost", "127.0.0.1"].includes(url.hostname),
     "Requires local test database and demo mode",
   );
-  const { eq } = await import("drizzle-orm");
-  const { db } = await import("../src/db");
-  const { users } = await import("../src/db/schema");
   const email = `postai-form-${randomUUID()}@example.invalid`;
   try {
     const password = randomUUID();

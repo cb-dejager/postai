@@ -21,6 +21,7 @@ import { useLetterLink } from "@/hooks/use-letter-link";
 import { storedSenderKey, useSenderProfiles } from "@/hooks/use-sender-profiles";
 import { ApiError, api, describeError } from "@/lib/api-client";
 import { formatDateTime, formatLetterDate, slugify } from "@/lib/format";
+import { unfilledPlaceholders } from "@/lib/letters/preflight";
 import { createLetterPdf, downloadLetterPdf } from "@/lib/pdf/din5008-pdf";
 import { downloadFormPdf, formPdfBase64, renderFormBody } from "@/lib/pdf/form-pdf";
 import type { FormFieldDto, LetterContent, LetterDto } from "@/lib/types";
@@ -96,6 +97,12 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
     letter !== null &&
     draft !== null &&
     ((senders.ready && (letter.senderMissing || letter.senderProfileId !== senders.profileId)) || title !== letter.title || JSON.stringify(draft) !== JSON.stringify(pickContent(letter)) || (letter.kind === "form" && (recipientEmail !== (letter.recipientEmail ?? "") || JSON.stringify(fields) !== JSON.stringify(letter.formFields ?? []))));
+  const unresolvedPlaceholders = draft
+    ? unfilledPlaceholders([
+        title, draft.subject, draft.recipientName, draft.recipientLine1, draft.recipientLine2, draft.reference, draft.body,
+        senders.sender.name, senders.sender.street, senders.sender.postalCode, senders.sender.city, senders.sender.email, senders.sender.phone,
+      ])
+    : [];
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {
@@ -138,6 +145,10 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
   }
 
   async function markReady() {
+    if (unresolvedPlaceholders.length > 0) {
+      toast.error(t("err.unfinished_template"));
+      return;
+    }
     setBusy("ready");
     const ok = await persist({ status: "ready" });
     setBusy(null);
@@ -145,6 +156,10 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
   }
 
   async function goToCheckout() {
+    if (unresolvedPlaceholders.length > 0) {
+      toast.error(t("err.unfinished_template"));
+      return;
+    }
     if (!draft?.body.trim()) {
       toast.error(t("err.letter_empty"));
       return;
@@ -158,6 +173,21 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
       }
     }
     router.push(letterLink("/checkout", id));
+  }
+
+  async function openEmail() {
+    if (unresolvedPlaceholders.length > 0) {
+      toast.error(t("err.unfinished_template"));
+      return;
+    }
+    if (!senders.ready || busy !== null) return;
+    if (dirty) {
+      setBusy("save");
+      const saved = await persist();
+      setBusy(null);
+      if (!saved) return;
+    }
+    setEmailOpen(true);
   }
 
   async function duplicate() {
@@ -289,6 +319,11 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
   return (
     <div className="space-y-6">
       <BackLink label={t("letters.backToList")} />
+      {unresolvedPlaceholders.length > 0 ? (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950">
+          {t("err.unfinished_template")}
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-3">
@@ -318,7 +353,7 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
           <Button
             variant="outline"
             loading={busy === "ready"}
-            disabled={!senders.ready || busy !== null || letter.status === "ready" || ordered}
+            disabled={!senders.ready || unresolvedPlaceholders.length > 0 || busy !== null || letter.status === "ready" || ordered}
             onClick={markReady}
             icon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
           >
@@ -401,7 +436,7 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
             {ordered ? <LinkButton href="/bestellingen" variant="secondary" icon={<Send className="size-4" aria-hidden />}>{t("nav.orders")}</LinkButton> : <Button
               variant="accent"
               loading={busy === "order"}
-              disabled={busy !== null || !senders.ready}
+              disabled={busy !== null || !senders.ready || unresolvedPlaceholders.length > 0}
               onClick={goToCheckout}
               icon={<Send className="h-4 w-4" aria-hidden="true" />}
             >
@@ -418,8 +453,8 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
             </Button>
             <Button
               variant="secondary"
-              disabled={!senders.ready || busy !== null}
-              onClick={() => setEmailOpen(true)}
+              disabled={!senders.ready || busy !== null || unresolvedPlaceholders.length > 0}
+              onClick={() => void openEmail()}
               icon={<Mail className="h-4 w-4" aria-hidden="true" />}
             >
               {t("form.emailButton")}

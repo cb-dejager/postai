@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
-import { CalendarArrowDown, Download, Info } from "lucide-react";
+import { CalendarArrowDown, CalendarCheck, Download, Info } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { Button, Card } from "@/components/ui";
 import { Modal } from "@/components/ui/modal";
@@ -14,7 +13,7 @@ export function CalendarExportCard({ entries, onExport }: { entries: CalendarEnt
   const { t } = useI18n();
   return (
     <Card className="relative isolate overflow-hidden bg-gradient-to-br from-white via-brand-50/60 to-brand-100 p-5">
-      <Image width={760} height={760} unoptimized src="/images/postai-agenda.webp" alt="" className="pointer-events-none absolute top-2 right-2 -z-10 size-[88px] rotate-6" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-3 right-3 -z-10 grid size-14 place-items-center rounded-2xl bg-brand-50 text-accent ring-1 ring-accent/10"><CalendarCheck className="size-8" strokeWidth={1.6} /></span>
       <div className="flex min-h-[66px] items-center pr-[76px]">
         <h2 className="text-[1.1rem] leading-tight font-bold tracking-[-.025em] text-ink">{t("agenda.inYourCalendar")}</h2>
       </div>
