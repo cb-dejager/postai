@@ -81,7 +81,7 @@ printf 'host=%s mem_available=%.2fGiB swap_free=%.2fGiB docker_disk_available=%.
 (( mem_available_kib >= MIN_AVAILABLE_KIB )) || die "Need at least 4 GiB MemAvailable before inference; no model will be pulled."
 (( swap_free_kib >= 1024 * 1024 )) || die "Need at least 1 GiB free swap before inference; no model will be pulled."
 (( root_available_kib >= MIN_ROOT_DISK_KIB )) || die "Need at least 10 GiB free on Docker storage; no model will be pulled."
-awk -v load="$load_1" 'BEGIN {exit !(load < 4.0)}' || die "Host load average is too high for a model test; retry later."
+awk -v avg="$load_1" 'BEGIN {exit !(avg < 4.0)}' || die "Host load average is too high for a model test; retry later."
 
 say "Discover the existing healthy PostAI web/database pair"
 mapfile -t web_ids < <(docker ps -q --filter 'label=com.docker.compose.project=postai-mxjgsq' --filter 'label=com.docker.compose.service=web')
