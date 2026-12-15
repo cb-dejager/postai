@@ -16,6 +16,8 @@ const missingLabels: Record<string, { nl: string; de: string }> = {
   settings_storage: { nl: "instellingen niet leesbaar; controleer de encryptiesleutel", de: "Einstellungen nicht lesbar; Verschlüsselungsschlüssel prüfen" },
   api_key: { nl: "OpenAI API-sleutel toevoegen", de: "OpenAI-API-Schlüssel hinzufügen" },
   connection_test: { nl: "modeltest uitvoeren", de: "Modelltest ausführen" },
+  ollama_model: { nl: "Ollama-modeltag en OLLAMA_BASE_URL instellen", de: "Ollama-Modelltag und OLLAMA_BASE_URL festlegen" },
+  ollama_connection_test: { nl: "Ollama vision- en JSON-test uitvoeren", de: "Ollama-Vision- und JSON-Test ausführen" },
   secret_key: { nl: "Stripe Secret Key toevoegen", de: "Stripe Secret Key hinzufügen" },
   live_secret_key: { nl: "vervang testkey door een live Stripe-sleutel (sk_live_)", de: "Testschlüssel durch einen Live-Stripe-Schlüssel (sk_live_) ersetzen" },
   webhook_signing_secret: { nl: "Stripe webhook signing secret toevoegen", de: "Stripe Webhook Signing Secret hinzufügen" },
@@ -29,7 +31,7 @@ const missingLabels: Record<string, { nl: string; de: string }> = {
 const details: Record<ReadinessItem["id"], { nl: string; de: string; href: string }> = {
   database: { nl: "Databaseverbinding ontbreekt", de: "Datenbankverbindung fehlt", href: "/admin" },
   app: { nl: "Serverconfiguratie ontbreekt", de: "Serverkonfiguration fehlt", href: "/admin" },
-  openai: { nl: "OpenAI is niet volledig getest", de: "OpenAI ist nicht vollständig getestet", href: "/admin#openai" },
+  ai: { nl: "AI-provider is niet volledig getest", de: "KI-Anbieter ist nicht vollständig getestet", href: "/admin#openai" },
   stripe: { nl: "Stripe is niet volledig getest", de: "Stripe ist nicht vollständig getestet", href: "/admin#stripe" },
   smtp: { nl: "SMTP is niet volledig getest", de: "SMTP ist nicht vollständig getestet", href: "/admin#smtp" },
 };

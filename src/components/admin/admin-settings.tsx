@@ -40,8 +40,10 @@ export function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [testingSmtp, setTestingSmtp] = useState(false);
   const [testingOpenAI, setTestingOpenAI] = useState(false);
+  const [testingOllama, setTestingOllama] = useState(false);
   const [testingStripe, setTestingStripe] = useState(false);
   const [openAITestResult, setOpenAITestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [ollamaTestResult, setOllamaTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [stripeTestResult, setStripeTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [testResult, setTestResult] = useState<{
     success: boolean;
@@ -51,8 +53,10 @@ export function AdminSettings() {
   const [settings, setSettings] = useState<SystemSettingsDto | null>(null);
 
   // Form states
+  const [aiProvider, setAiProvider] = useState<"openai" | "ollama">("openai");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-4o");
+  const [ollamaModel, setOllamaModel] = useState("");
   const [stripePublishableKey, setStripePublishableKey] = useState("");
   const [stripeSecretKey, setStripeSecretKey] = useState("");
   const [stripeWebhookSecret, setStripeWebhookSecret] = useState("");
@@ -64,6 +68,8 @@ export function AdminSettings() {
   const [smtpPass, setSmtpPass] = useState("");
   const [mailFrom, setMailFrom] = useState("");
   const openaiReady = Boolean(settings?.openaiConfigured && recentlyVerified(settings.openaiVerifiedAt));
+  const ollamaReady = Boolean(settings?.ollamaConfigured && recentlyVerified(settings.ollamaVerifiedAt));
+  const activeAiReady = aiProvider === "ollama" ? ollamaReady : openaiReady;
   const stripeReady = Boolean(settings?.stripeConfigured && settings.stripeLiveMode && settings.stripeWebhookConfigured && recentlyVerified(settings.stripeVerifiedAt) && recentlyVerified(settings.stripeWebhookVerifiedAt));
   const smtpReady = Boolean(settings?.smtpConfigured && recentlyVerified(settings.smtpVerifiedAt));
 
@@ -73,6 +79,8 @@ export function AdminSettings() {
       .then((data) => {
         if (cancelled) return;
         setSettings(data);
+        setAiProvider(data.aiProvider);
+        setOllamaModel(data.ollamaModel);
         setOpenaiApiKey(data.openaiApiKeyMasked);
         setOpenaiModel(data.openaiModel);
         setStripePublishableKey(data.stripePublishableKey);
@@ -104,6 +112,8 @@ export function AdminSettings() {
       const updated = await api<SystemSettingsDto>("/api/admin/settings", {
         method: "PATCH",
         json: {
+          aiProvider,
+          ollamaModel: ollamaModel.trim(),
           openaiApiKey: openaiApiKey.includes("••••") ? undefined : openaiApiKey.trim(),
           openaiModel: openaiModel.trim() || undefined,
           stripePublishableKey: stripePublishableKey.trim() || undefined,
@@ -118,9 +128,12 @@ export function AdminSettings() {
         },
       });
       setSettings(updated);
+      setAiProvider(updated.aiProvider);
+      setOllamaModel(updated.ollamaModel);
       setOpenaiApiKey(updated.openaiApiKeyMasked);
       setOpenaiModel(updated.openaiModel);
       setOpenAITestResult(null);
+      setOllamaTestResult(null);
       setStripeTestResult(null);
       setStripeSecretKey(updated.stripeSecretKeyMasked);
       setStripeWebhookSecret(updated.stripeWebhookSecretMasked);
@@ -149,6 +162,24 @@ export function AdminSettings() {
       toast.error(describeError(err, t));
     } finally {
       setTestingOpenAI(false);
+    }
+  }
+
+  async function handleTestOllama() {
+    setTestingOllama(true);
+    setOllamaTestResult(null);
+    try {
+      const result = await api<{ success: boolean; message: string }>("/api/admin/settings/test-ollama", { method: "POST" });
+      setOllamaTestResult(result);
+      if (result.success) {
+        setSettings((current) => current ? { ...current, ollamaVerifiedAt: new Date().toISOString() } : current);
+        window.dispatchEvent(new Event("postai-readiness-refresh"));
+        toast.success(result.message);
+      } else toast.error(result.message);
+    } catch (err) {
+      toast.error(describeError(err, t));
+    } finally {
+      setTestingOllama(false);
     }
   }
 
@@ -207,7 +238,7 @@ export function AdminSettings() {
       <PageHeader
         eyebrow="Systeem & Credentials"
         title="Systeeminstellingen"
-        description="Beheer OpenAI, Stripe en SMTP hier. Voor de encryptiesleutel, openbare app-URL en het adminwachtwoord zijn serverinstellingen vereist."
+        description="Beheer OpenAI/Ollama, Stripe en SMTP. Ollama gebruikt uitsluitend de serverinterne OLLAMA_BASE_URL; providerwissels vallen niet automatisch terug op een andere dienst."
       />
 
       <form onSubmit={handleSave} className="space-y-8">
@@ -216,11 +247,22 @@ export function AdminSettings() {
             <div className="flex items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#6f42ec]/10 text-accent"><Sparkles className="size-5" aria-hidden /></span>
               <div>
-                <h2 className="text-base font-bold text-ink">OpenAI — brief- en formulieranalyse</h2>
-                <p className="mt-0.5 text-xs text-mute">Zonder geldige sleutel blijven AI-acties geblokkeerd. Er wordt geen voorbeeldantwoord als echt resultaat getoond.</p>
+                <h2 className="text-base font-bold text-ink">AI-provider — brief- en formulieranalyse</h2>
+                <p className="mt-0.5 text-xs text-mute">De gekozen provider wordt gebruikt zonder stille fallback. Productie vereist een geslaagde verbindingstest.</p>
               </div>
             </div>
-            {openaiReady ? <Badge tone="success">Verbinding getest</Badge> : <Badge tone="warning">{settings?.openaiConfigured ? "Test vereist" : "Sleutel ontbreekt"}</Badge>}
+            {activeAiReady ? <Badge tone="success">Verbinding getest</Badge> : <Badge tone="warning">Test vereist</Badge>}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Actieve AI-provider" htmlFor="ai-provider" hint="Deze keuze geldt voor brief- en formulieranalyse.">
+              <select id="ai-provider" value={aiProvider} onChange={(event) => setAiProvider(event.target.value as "openai" | "ollama")} className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink">
+                <option value="openai">OpenAI</option>
+                <option value="ollama">Ollama (dezelfde host)</option>
+              </select>
+            </Field>
+            <Field label="Ollama-modeltag" htmlFor="ollama-model" hint="Moet al op de Ollama-server staan. Bijvoorbeeld een vision-model; geen automatische download.">
+              <Input id="ollama-model" value={ollamaModel} onChange={(event) => setOllamaModel(event.target.value)} placeholder="qwen2.5vl:3b" autoComplete="off" />
+            </Field>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="OpenAI API-sleutel" htmlFor="openai-api-key" hint="Wordt versleuteld opgeslagen; nooit teruggestuurd in leesbare vorm.">
@@ -232,12 +274,16 @@ export function AdminSettings() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer" className="text-xs font-semibold text-accent underline underline-offset-2">OpenAI-sleutel aanmaken</a>
-            <Button type="button" variant="outline" size="sm" loading={testingOpenAI} disabled={testingOpenAI || saving || !settings?.openaiConfigured} onClick={handleTestOpenAI} icon={<RefreshCw className="size-3.5" aria-hidden />}>
+            <Button type="button" variant="outline" size="sm" loading={testingOpenAI} disabled={testingOpenAI || testingOllama || saving || !settings?.openaiConfigured} onClick={handleTestOpenAI} icon={<RefreshCw className="size-3.5" aria-hidden />}>
               Test OpenAI-verbinding
             </Button>
+            <Button type="button" variant="outline" size="sm" loading={testingOllama} disabled={testingOllama || testingOpenAI || saving || !settings?.ollamaConfigured} onClick={handleTestOllama} icon={<RefreshCw className="size-3.5" aria-hidden />}>
+              Test Ollama + vision
+            </Button>
           </div>
-          <p className="text-xs text-mute">Sla wijzigingen onderaan eerst op. De test gebruikt de opgeslagen sleutel en voert een korte echte modelaanvraag uit.</p>
+          <p className="text-xs text-mute">Sla wijzigingen onderaan eerst op. OpenAI-test doet een korte aanvraag; de Ollama-test controleert dat het model al aanwezig is en voert één begrensde vision/JSON-test uit zonder iets te downloaden.</p>
           {openAITestResult ? <p role="status" className={`rounded-xl p-3 text-xs font-medium ${openAITestResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}>{openAITestResult.message}</p> : null}
+          {ollamaTestResult ? <p role="status" className={`rounded-xl p-3 text-xs font-medium ${ollamaTestResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}>{ollamaTestResult.message}</p> : null}
         </Card>
 
         {/* Stripe Configuration */}

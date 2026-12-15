@@ -1,5 +1,5 @@
 export class ProviderNotConfiguredError extends Error {
-  readonly provider: "openai" | "stripe" | "smtp";
+  readonly provider: "openai" | "ollama" | "stripe" | "smtp";
 
   constructor(provider: ProviderNotConfiguredError["provider"]) {
     super(`${provider} is not configured`);

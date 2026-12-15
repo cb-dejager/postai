@@ -159,6 +159,8 @@ export const checkoutSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const systemSettingsUpdateSchema = z.object({
+  aiProvider: z.enum(["openai", "ollama"]).optional(),
+  ollamaModel: z.string().trim().max(100).regex(/^(?:|[A-Za-z0-9][A-Za-z0-9._:/-]*)$/).optional(),
   openaiApiKey: z.string().trim().max(1000).optional(),
   openaiModel: z.string().trim().min(1).max(100).optional(),
   stripePublishableKey: z.string().trim().max(255).optional(),

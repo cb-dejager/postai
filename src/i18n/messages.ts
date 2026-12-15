@@ -99,6 +99,18 @@ export const messages = {
     nl: "De AI kon deze brief niet verwerken. Probeer een scherpere foto.",
     de: "Die KI konnte diesen Brief nicht verarbeiten. Bitte versuchen Sie ein schärferes Foto.",
   },
+  "err.ai_busy": {
+    nl: "De lokale AI verwerkt al een aanvraag. Probeer het over enkele ogenblikken opnieuw.",
+    de: "Die lokale KI verarbeitet bereits eine Anfrage. Bitte versuchen Sie es gleich erneut.",
+  },
+  "err.ollama_pdf_pages": {
+    nl: "Deze lokale AI verwerkt PDF's tot en met 4 pagina's. Splits het document op en probeer het opnieuw.",
+    de: "Diese lokale KI verarbeitet PDFs mit höchstens 4 Seiten. Teilen Sie das Dokument und versuchen Sie es erneut.",
+  },
+  "err.ollama_document_invalid": {
+    nl: "De PDF of afbeelding kon niet veilig voor de lokale AI worden voorbereid. Probeer een andere scan.",
+    de: "Das PDF oder Bild konnte nicht sicher für die lokale KI vorbereitet werden. Bitte versuchen Sie einen anderen Scan.",
+  },
   "err.provider_not_configured": {
     nl: "Deze dienst is nog niet geconfigureerd. Neem contact op met de beheerder.",
     de: "Dieser Dienst ist noch nicht konfiguriert. Bitte kontaktieren Sie den Administrator.",

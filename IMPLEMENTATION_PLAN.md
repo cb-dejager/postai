@@ -25,6 +25,8 @@ Doelbranch: `production-readiness`
 
 ### Fase 1 — AI-provider/Ollama (PostAI-only, zonder serverinstallatie)
 
+Status 15 december 2026: op `arena/c1de9872-postai` is de optionele server-side Ollama-adapter toegevoegd voor afbeeldingen en PDF's tot vier pagina's, met JSON-schema-validatie, één inference tegelijk, `keep_alive: 0`, beheerderskeuze, vision-/JSON-verbindingstest en een standaard uitgeschakeld CPU-only Compose-profile. Productiecapaciteit, echte Ollama-versie/modelcompatibiliteit, modelpull en Dokploy-uitrol zijn nog niet geverifieerd of uitgevoerd. De modelinstelling blijft leeg totdat de hostcontrole en acceptatietest zijn afgerond.
+
 1. Een server-side provider-adapter naast de bestaande OpenAI-adapter; beheerdersinstellingen afgeschermd en versleuteld, zonder URL/keys in clientbundles of logs.
 2. Per taak apart modelveld (Q&A/generatie, eventueel document-visie, embeddings). `bge-m3` alleen via embeddings-route; niet via chat.
 3. Ollama-verbindingstest, versiedetectie, `/api/tags` modelstatus en begrijpelijke fouten. Begrensde HTTP-timeouts en request-/contextlimieten.

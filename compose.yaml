@@ -50,6 +50,9 @@ services:
       POSTAI_SETTINGS_ENCRYPTION_KEY: ${POSTAI_SETTINGS_ENCRYPTION_KEY:?Set a stable 32-byte hex encryption key}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
@@ -89,6 +92,29 @@ services:
       traefik.http.services.postai.loadbalancer.server.port: "3000"
     logging: *default-logging
 
+  # Optional CPU-only local inference. This profile is intentionally off by default;
+  # enable only after a live PostAI host capacity/preflight review.
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["ollama"]
+    restart: unless-stopped
+    init: true
+    cpus: ${OLLAMA_CPU_LIMIT:-2.0}
+    mem_limit: ${OLLAMA_MEMORY_LIMIT:-4g}
+    pids_limit: 512
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "0"
+    volumes:
+      - postai_ollama:/root/.ollama
+    expose:
+      - "11434"
+    networks:
+      - postai-internal
+      - ollama-egress
+    logging: *default-logging
+
   migrate:
     build:
       context: .
@@ -110,6 +136,11 @@ networks:
     internal: true
   dokploy-network:
     external: true
+  # Outbound-only (unpublished) network for Ollama registry pulls. The web app
+  # reaches Ollama through postai-internal, not through Dokploy's shared network.
+  ollama-egress:
+    driver: bridge
 
 volumes:
   postai_pgdata:
+  postai_ollama:

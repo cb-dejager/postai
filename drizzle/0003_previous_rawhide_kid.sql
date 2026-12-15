@@ -1,0 +1,1 @@
+ALTER TABLE "system_settings" ADD COLUMN "ollama_verified_config_hash" varchar(64);

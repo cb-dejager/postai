@@ -57,6 +57,11 @@ export async function PATCH(req: Request) {
 
   if ("openaiApiKey" in cleaned || data.openaiModel !== undefined)
     cleaned.openaiVerifiedAt = null;
+  if (data.ollamaModel !== undefined) {
+    cleaned.ollamaModel = data.ollamaModel || null;
+    cleaned.ollamaVerifiedAt = null;
+    cleaned.ollamaVerifiedConfigHash = null;
+  }
   if (["stripeSecretKey", "stripeWebhookSecret", "stripePublishableKey"].some((key) => key in cleaned)) {
     cleaned.stripeVerifiedAt = null;
     cleaned.stripeWebhookVerifiedAt = null;
