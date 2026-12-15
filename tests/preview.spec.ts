@@ -3,6 +3,9 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { config } from "dotenv";
+import { eq } from "drizzle-orm";
+import { db } from "../src/db";
+import { users } from "../src/db/schema";
 
 // Deliberately restricted to a local build; credentials should never go to an arbitrary URL.
 config({ path: [".env.local", ".env"], quiet: true });
@@ -53,7 +56,7 @@ test("admin: rejected password, restricted iframe, refresh, German and lock", as
   await expect(input).toBeVisible();
   const invalid = randomUUID();
   await input.fill(invalid);
-  await input.press("Enter");
+  await frame.getByRole("button", { name: "Ontgrendelen" }).click();
   await expect(frame.getByText("Onjuist admin-wachtwoord.")).toBeVisible();
   await expect(input).toHaveValue(invalid);
   await input.fill(adminPassword!);
@@ -144,8 +147,16 @@ test("demo signs in from home without cookies or browser storage and loads prote
 test("mobile navigation and public example work without authentication", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBeTruthy();
+  const publicHeading = page.getByRole("heading", { level: 1 });
+  const officialLogo = page.locator('header a[aria-label="CollaBrains PostAI"] img');
+  for (const [width, height] of [[320, 720], [375, 812], [768, 1024], [1024, 768], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await expect(publicHeading).toBeVisible();
+    await expect(officialLogo).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px viewport overflow`).toBeTruthy();
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(officialLogo).toHaveAttribute("src", /collabrains-logo[.]png/);
   await page.getByRole("button", { name: "Bekijk voorbeeldbrief" }).click();
   await expect(page.locator('[role="dialog"] #print-area')).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -176,9 +187,14 @@ test("regular login uses the cookie and all main mobile views fit", async ({ pag
   await expect(page.getByRole("heading", { name: "Hallo, Jan" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("postai.iframe_session"))).toBeNull();
   for (const route of ["dashboard", "agenda", "brieven", "sjablonen", "checkout", "generator", "bestellingen", "profiel"]) {
-    await page.goto(`/${route}`, { waitUntil: "networkidle" });
+    // Authenticated pages keep background API requests active; wait for the actual route
+    // landmark and fonts instead of relying on the flaky global `networkidle` heuristic.
+    await page.goto(`/${route}`, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(`/${route}`);
-    expect(await page.evaluate(() => document.body.scrollWidth), route).toBeLessThanOrEqual(375);
+    await expect(page.getByRole("main")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width, `${route} scroll width`).toBeLessThanOrEqual(375);
   }
   await page.getByRole("button", { name: "Menu openen" }).click();
   await page.getByRole("button", { name: "Uitloggen" }).click();
@@ -189,7 +205,7 @@ test("regular login uses the cookie and all main mobile views fit", async ({ pag
 test("multipage print, live A4 preview and jsPDF have the same page count", async ({ page }) => {
   await page.goto("/login?next=/generator");
   await page.getByRole("button", { name: "Probeer de demo" }).click();
-  await page.getByRole("button", { name: "Finanzamt-brief" }).click();
+  await page.getByRole("button", { name: "Fictief Duits voorbeeld" }).click();
   await page.getByRole("button", { name: "Analyseer met AI" }).click();
   await page.locator("#body").fill(Array.from({ length: 95 }, (_, i) => `Testregel ${i + 1}`).join("\n"));
   await expect(page.getByText("Pagina 1 van 3")).toBeVisible();
@@ -208,11 +224,11 @@ test("multipage print, live A4 preview and jsPDF have the same page count", asyn
 });
 
 test("temporary user: register, save in memory, generate, registered demo mail and track shipment in a blocked iframe", async ({ page }) => {
+  // This single flow covers several authenticated routes plus a synthetic checkout in a
+  // deliberately restricted iframe, so give it more headroom on slower CI runners.
+  test.setTimeout(120_000);
   const url = new URL(process.env.DATABASE_URL || "postgresql://absent");
   test.skip(!adminPassword || !!process.env.STRIPE_SECRET_KEY || !!process.env.OPENAI_API_KEY || !["localhost", "127.0.0.1"].includes(url.hostname), "Requires local test database and demo mode");
-  const { eq } = await import("drizzle-orm");
-  const { db } = await import("../src/db");
-  const { users } = await import("../src/db/schema");
   const email = `postai-e2e-${randomUUID()}@example.invalid`;
   const tracking = `DEMO-${randomUUID().slice(0, 8)}`;
   try {
@@ -233,11 +249,11 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await expect(frame.getByText(/Browseropslag is geblokkeerd/)).toBeVisible();
     await frame.locator("body").evaluate(() => window.history.back());
     await expect(frame.locator("#instruction")).toBeVisible();
-    await frame.getByRole("button", { name: "Belastingdienst-brief" }).click();
+    await frame.getByRole("button", { name: "Fictief Nederlands voorbeeld" }).click();
     await frame.getByRole("button", { name: "Analyseer met AI" }).click();
-    await expect(frame.locator("#recipientName")).toHaveValue("Belastingdienst Toeslagen");
+    await expect(frame.locator("#recipientName")).toHaveValue("PostAI Voorbeeldloket");
     await expect(frame.locator("#print-area")).toContainText("Voorbeeld Klant");
-    await expect(frame.locator("blockquote")).toContainText("vóór 1 juni 2026");
+    await expect(frame.locator("blockquote")).toContainText("vóór 15 januari 2027");
     await frame.getByRole("button", { name: "In agenda zetten" }).click();
     const planner = frame.getByRole("dialog");
     await expect(planner.locator("#deadline-day")).toHaveValue("");

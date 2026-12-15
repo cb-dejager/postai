@@ -125,15 +125,6 @@
   height: auto;
   transition: transform .55s cubic-bezier(.2,.8,.2,1);
 }
-.trail {
-  color: #9374ed80;
-  width: 112%;
-  height: auto;
-  position: absolute;
-  left: -3%;
-  top: 3%;
-  transform: rotate(-5deg);
-}
 .analysis, .sent {
   display: inline-flex;
   position: absolute;

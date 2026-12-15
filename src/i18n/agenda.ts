@@ -1,5 +1,5 @@
 export const agendaMessages = {
-  "err.sender_missing": { nl: "Dit cliëntprofiel is niet beschikbaar. Kies een afzender en controleer de brieftekst.", de: "Dieses Mandantenprofil ist nicht verfügbar. Wählen Sie einen Absender und prüfen Sie den Brieftext." },
+  "err.sender_missing": { nl: "Dit afzenderprofiel is niet beschikbaar. Kies een afzender en controleer de brieftekst.", de: "Dieses Absenderprofil ist nicht verfügbar. Wählen Sie einen Absender und prüfen Sie den Brieftext." },
   "sender.pick": { nl: "Kies een afzender", de: "Absender auswählen" },
   "sender.review": { nl: "Afzender gewijzigd. Controleer de naam en referenties in de brief voordat je verstuurt.", de: "Absender geändert. Prüfen Sie vor dem Versand Namen und Referenzen im Brief." },
   "err.recipient_missing": { nl: "Vul eerst de naam, de straat of postbus, de postcode en de plaats van de ontvanger in.", de: "Ergänzen Sie zuerst Name, Straße oder Postfach, PLZ und Ort des Empfängers." },

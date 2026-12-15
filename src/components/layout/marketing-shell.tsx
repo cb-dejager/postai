@@ -13,7 +13,7 @@ import { api, ApiError, clearFallbackSessionToken, getFallbackSessionToken } fro
 const SignedIn = createContext(false);
 export const usePublicSession = () => useContext(SignedIn);
 
-/** Official, unaltered horizontal mark with a separate product label. */
+/** Official CollaBrains wordmark, paired with the PostAI product tag. */
 export function BrandMark({
   className = "", inverted = false, compact = false, showProductTag = true,
 }: {
@@ -26,8 +26,11 @@ export function BrandMark({
     <span className={`inline-flex shrink-0 items-center ${compact ? "gap-2" : "gap-2 min-[420px]:gap-3"} ${className}`}>
       <Image
         src={inverted ? "/logo/collabrains-logo-wit.png" : "/logo/collabrains-logo.png"}
-        alt="CollaBrains" width={880} height={361} draggable={false} unoptimized loading="eager"
-        className={`w-auto shrink-0 object-contain ${compact ? "h-[27px] sm:h-[30px]" : "h-[30px] min-[420px]:h-[36px] lg:h-10"}`}
+        alt="CollaBrains"
+        width={98}
+        height={40}
+        loading="eager"
+        className={`shrink-0 object-contain ${compact ? "h-[29px] w-[71px] sm:h-[33px] sm:w-[81px]" : "h-[30px] w-[73px] min-[420px]:h-9 min-[420px]:w-[88px] lg:h-10 lg:w-[98px]"}`}
       />
       {showProductTag && <span className={`inline-flex items-center rounded-full font-extrabold tracking-[-.025em] ${compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs sm:text-[13px]"}
         ${inverted ? "border border-white/20 bg-white/10 text-white" : "border border-accent/15 bg-brand-50 text-accent-deep"}`}>PostAI</span>}

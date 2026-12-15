@@ -36,7 +36,7 @@ export function EmailModal({
   endpoint?: string;
   senderName?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const toast = useToast();
   const appUser = useAppUser();
 
@@ -84,6 +84,7 @@ export function EmailModal({
           filename: pdf.filename,
           ...(letterId ? { letterId } : {}),
           ...(senderName ? { senderName } : {}),
+          locale,
         },
       });
       toast.success(t(result.demo ? "mail.sentDemo" : "mail.sent"));

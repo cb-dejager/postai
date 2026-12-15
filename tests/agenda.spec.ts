@@ -2,6 +2,9 @@ import { test, expect, type APIRequestContext, type Page } from "@playwright/tes
 import { config } from "dotenv";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { eq } from "drizzle-orm";
+import { db } from "../src/db";
+import { users } from "../src/db/schema";
 import { calendarAlarmUTC, calendarGrid, daysUntil, shiftDay, todayInPostZone } from "../src/lib/agenda/dates";
 import { toCalendar } from "../src/lib/agenda/ical";
 import { readDeadlinePhrase } from "../src/lib/agenda/source";
@@ -20,9 +23,6 @@ async function account(client: APIRequestContext, testCase: () => Promise<void>)
   try {
     await testCase();
   } finally {
-    const { eq } = await import("drizzle-orm");
-    const { db } = await import("../src/db");
-    const { users } = await import("../src/db/schema");
     await db.delete(users).where(eq(users.email, email));
   }
 }
@@ -130,9 +130,9 @@ test("confirm a scanned deadline and reopen its saved draft with the correct cli
     } })).json();
     await page.goto(`/generator?profileId=${profile.id}`);
     await expect(page.getByRole("main").getByRole("combobox", { name: "Afzenderprofiel" })).toHaveValue(profile.id);
-    await page.getByRole("button", { name: "Finanzamt-brief" }).click();
+    await page.getByRole("button", { name: "Fictief Duits voorbeeld" }).click();
     await page.getByRole("button", { name: "Analyseer met AI" }).click();
-    await expect(page.locator("blockquote")).toContainText("bis spätestens 15.05.2026");
+    await expect(page.locator("blockquote")).toContainText("bis spätestens 15.01.2027");
     const add = page.getByRole("button", { name: "In agenda zetten" });
     await add.click();
     const dialog = page.getByRole("dialog");
@@ -151,7 +151,7 @@ test("confirm a scanned deadline and reopen its saved draft with the correct cli
     await expect(page.getByRole("button", { name: "Bijwerken", exact: true })).toBeEnabled();
     const records: LetterDto[] = (await (await page.request.get("/api/letters")).json()).items;
     expect(records).toHaveLength(1);
-    expect(records[0].deadlineHint?.date).toBe("2026-05-15");
+    expect(records[0].deadlineHint?.date).toBe("2027-01-15");
     expect(records[0].senderProfileId).toBe(profile.id);
     await page.getByRole("link", { name: "Bekijk agenda" }).click();
     await page.getByRole("link", { name: records[0].title, exact: true }).click();
@@ -160,7 +160,7 @@ test("confirm a scanned deadline and reopen its saved draft with the correct cli
     await expect(page.locator("#print-area")).not.toContainText("Privé-notitie");
     await page.request.delete(`/api/profiles/${profile.id}`);
     await page.reload();
-    await expect(page.getByRole("main").getByRole("alert")).toContainText("cliëntprofiel is niet beschikbaar");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(/afzenderprofiel is niet beschikbaar/i);
     await expect(page.locator("#print-area")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Verzenden", exact: true })).toBeDisabled();
     await page.locator("#detail-sender").selectOption("local");

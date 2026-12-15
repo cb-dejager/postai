@@ -48,6 +48,11 @@ export default async function LegalPage() {
             </li>
             <li>
               {isDe
+                ? "Absenderprofile, Briefe & Bestellungen: werden verschlüsselt übertragen und in PostgreSQL gespeichert, geschützt durch httpOnly-Sitzungen."
+                : "Afzenderprofielen, brieven en bestellingen: worden beveiligd opgeslagen in PostgreSQL, afgeschermd met httpOnly-sessiecookies."}
+            </li>
+            <li>
+              {isDe
                 ? "KI-Verarbeitung: Hochgeladene Scans/PDFs werden nur zur Erstellung der Antwort an OpenAI übermittelt und nicht dauerhaft als Datei archiviert."
                 : "AI-verwerking: geüploade foto’s en PDF’s worden alleen doorgestuurd naar OpenAI voor het opstellen van uw antwoordbrief en niet blijvend als losse scan bewaard."}
             </li>
