@@ -25,16 +25,16 @@ Doelbranch: `production-readiness`
 
 ### Fase 1 — AI-provider/Ollama (PostAI-only, zonder serverinstallatie)
 
-Status 15 december 2026: op `arena/c1de9872-postai` is de optionele server-side Ollama-adapter toegevoegd voor afbeeldingen en PDF's tot vier pagina's, met JSON-schema-validatie, één inference tegelijk, `keep_alive: 0`, beheerderskeuze, vision-/JSON-verbindingstest en een standaard uitgeschakeld CPU-only Compose-profile. Productiecapaciteit, echte Ollama-versie/modelcompatibiliteit, modelpull en Dokploy-uitrol zijn nog niet geverifieerd of uitgevoerd. De modelinstelling blijft leeg totdat de hostcontrole en acceptatietest zijn afgerond.
+Status 15 december 2026: Ollama now serves the existing letter-generation and form-fill flows with text-only structured JSON. Documents are rasterized (PDFs up to four pages) and locally OCR-processed using bundled Dutch/German Tesseract data before text is sent to the model. Synthetic image/PDF OCR and unit/build checks pass. No Ollama host/model was installed, selected, pulled, capacity-tested, or deployed; the production model setting must stay unselected until those gates pass.
 
 1. Een server-side provider-adapter naast de bestaande OpenAI-adapter; beheerdersinstellingen afgeschermd en versleuteld, zonder URL/keys in clientbundles of logs.
-2. Per taak apart modelveld (Q&A/generatie, eventueel document-visie, embeddings). `bge-m3` alleen via embeddings-route; niet via chat.
+2. Huidige scope is document-naar-brief en form-filling via één text model. Q&A/embeddings zijn niet geïmplementeerd en zijn niet onderdeel van deze modelconfiguratie.
 3. Ollama-verbindingstest, versiedetectie, `/api/tags` modelstatus en begrijpelijke fouten. Begrensde HTTP-timeouts en request-/contextlimieten.
-4. Eén gedeelde semaphore voor generatie (maximaal één zware tekst-/visietaak), korte `keep_alive: 0`, kleine context/outputlimiet en geen automatische gelijktijdige model-loads.
+4. Eén gedeelde semaphore voor OCR/inference (maximaal één zware taak), korte `keep_alive: 0`, kleine context/outputlimiet en geen automatische gelijktijdige model-loads.
 5. Providerselectie alleen voor een expliciete PostAI-gebruiker/configuratie; organisaties bestaan nog niet. Geen stille fallback naar een externe provider of model.
 6. Geen Ollama-installatie/modelpull/hostwijziging. Eerst read-only controleren: versie, endpoint-toegang, vrije RAM/disk, `ollama ps`, containerlijst en actuele CPU/RAM-belasting op uitsluitend de toegestane host.
-7. De opgegeven modellen zijn beschikbaar in Ollama’s catalogus: `qwen3:1.7b` (~1,4 GB Q4_K_M, Apache-2.0), `qwen2.5-coder:1.5b` (~986 MB Q4_K_M, Apache-2.0), `qwen3:4b` (~2,5 GB Q4_K_M, Apache-2.0) en `bge-m3` (~1,2 GB, MIT; embeddings). Een kleine Qwen-teksttag is niet multimodaal. Voor PostAI’s scan-naar-briefstroom is dus óók een vision-model nodig; de catalogus toont `qwen2.5vl:3b` als vision-capable (~3,2 GB Q4_K_M, Apache-2.0; modelpagina vermeldt minimum Ollama 0.7.0). Dit is alleen registrymetadata, geen lokale test.
-8. De genoemde schijfgroottes zijn geen RAM-garanties. Een 3B vision-model plus runtime/context kan op 7,8 GB totaalgeheugen met overige containers onveilig zijn. Geen keuze/pull van dat model en geen provider-activatie vóór de actuele hostmeting en acceptatieproef.
+7. No model tag has been selected. Earlier registry research is not a recommendation or a compatibility test; choose an exact text-only tag only after checking the pinned Ollama version, structured-JSON behavior, license, current host capacity and representative task quality.
+8. Model file size does not establish runtime RAM. The host snapshot showed 7.8 GiB total and 4.4 GiB available, which is not enough evidence to approve inference alongside OCR and existing services. Do not pull a model or activate this provider until fresh live measurements and an acceptance run show adequate headroom.
 
 ### Fase 2 — Q&A en kenniscontext
 
@@ -89,12 +89,12 @@ Status 15 december 2026: op `arena/c1de9872-postai` is de optionele server-side 
 
 ## Externe verificatiebronnen
 
-- Ollama model registry: https://ollama.com/library/qwen3:1.7b, https://ollama.com/library/qwen2.5-coder:1.5b, https://ollama.com/library/qwen3:4b, https://ollama.com/library/bge-m3, https://ollama.com/library/qwen2.5vl:3b
-- Ollama API: https://docs.ollama.com/api/chat, https://docs.ollama.com/api/embed, https://docs.ollama.com/faq
+- Ollama API (existing structured chat integration): https://docs.ollama.com/api/chat
+- Older model registry links above were removed from this plan as recommendations. No model has been selected; check exact candidate metadata, license and compatibility only after the server capacity gate.
 
 ## Release-blockers / benodigde externe verificatie
 
-- Geen toegang tot PostAI-host/Dokploy/GitHub-connector in deze sessie; de Dokploy connector meldt `unsupported`. De screenshots zijn geen read-only serverinventaris en geven geen betrouwbare RAM-/CPU-/versie-/backupmeting.
-- Geen bestaande Ollama-versie of daadwerkelijk geïnstalleerde modellen op PostAI-server geverifieerd.
-- Geen live provider-/mail-/betalingssleutels gebruikt of gevraagd.
-- Geen volledige E2E-run groen; lokale wijzigingen nog niet gecommit/gepusht.
+- De read-only preflight van de bestaande PostAI-host (CBHQ002) rapporteerde 4 CPU-threads, 7.8 GiB RAM, 4.4 GiB vrij op dat moment, geen GPU, geen Ollama listener/container/model. Geen model is geïnstalleerd of gedownload.
+- PR #8 production-readiness CI was groen vóór deze OCR-wijzigingen. Deze branch-update vereist opnieuw groene CI.
+- Geen geauthenticeerde admin Ollama-test, echte modelinference, production deploy, backup-integriteitscheck/restore-drill of VPN-toegang tot een andere host uitgevoerd.
+- Geen live provider-/mail-/betalingssleutels gebruikt of gevraagd. De huidige lokale OCR-/modelcode heeft synthetische unit tests; geen echte klantdocumenten zijn gebruikt.

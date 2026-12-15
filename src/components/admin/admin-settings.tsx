@@ -260,8 +260,8 @@ export function AdminSettings() {
                 <option value="ollama">Ollama (dezelfde host)</option>
               </select>
             </Field>
-            <Field label="Ollama-modeltag" htmlFor="ollama-model" hint="Moet al op de Ollama-server staan. Bijvoorbeeld een vision-model; geen automatische download.">
-              <Input id="ollama-model" value={ollamaModel} onChange={(event) => setOllamaModel(event.target.value)} placeholder="qwen2.5vl:3b" autoComplete="off" />
+            <Field label="Ollama-modeltag" htmlFor="ollama-model" hint="Moet al op de Ollama-server staan. Gebruik een tekstmodel met JSON-output; geen automatische download.">
+              <Input id="ollama-model" value={ollamaModel} onChange={(event) => setOllamaModel(event.target.value)} placeholder="model:tag" autoComplete="off" />
             </Field>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -278,10 +278,10 @@ export function AdminSettings() {
               Test OpenAI-verbinding
             </Button>
             <Button type="button" variant="outline" size="sm" loading={testingOllama} disabled={testingOllama || testingOpenAI || saving || !settings?.ollamaConfigured} onClick={handleTestOllama} icon={<RefreshCw className="size-3.5" aria-hidden />}>
-              Test Ollama + vision
+              Test Ollama + tekst
             </Button>
           </div>
-          <p className="text-xs text-mute">Sla wijzigingen onderaan eerst op. OpenAI-test doet een korte aanvraag; de Ollama-test controleert dat het model al aanwezig is en voert één begrensde vision/JSON-test uit zonder iets te downloaden.</p>
+          <p className="text-xs text-mute">Sla wijzigingen onderaan eerst op. De Ollama-test controleert of het model al aanwezig is en een korte tekst-/JSON-test uitvoert; er wordt niets gedownload. Scans worden vóór de tekst-AI lokaal met OCR verwerkt.</p>
           {openAITestResult ? <p role="status" className={`rounded-xl p-3 text-xs font-medium ${openAITestResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}>{openAITestResult.message}</p> : null}
           {ollamaTestResult ? <p role="status" className={`rounded-xl p-3 text-xs font-medium ${ollamaTestResult.success ? "bg-mint text-mint-deep" : "bg-[#fff1f2] text-[#be123c]"}`}>{ollamaTestResult.message}</p> : null}
         </Card>
