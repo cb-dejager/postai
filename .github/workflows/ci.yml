@@ -54,6 +54,19 @@ jobs:
           node -e 'const v=require("@playwright/test/package.json").version; if(v!=="1.66.0") { console.error(`Expected Playwright 1.66.0, found ${v}`); process.exit(1); } console.log(`Playwright ${v}`)'
           npx playwright install --with-deps chromium
 
+      - name: Validate deployment Compose and host-preflight script
+        env:
+          POSTGRES_PASSWORD: ci-only-placeholder
+          POSTAI_DOMAIN: postai.invalid
+          NEXT_PUBLIC_APP_URL: https://postai.invalid
+          DATABASE_URL: postgresql://postai:ci-only-placeholder@db:5432/postai
+          ADMIN_PASSWORD: ci-only-placeholder
+          POSTAI_SETTINGS_ENCRYPTION_KEY: 4242424242424242424242424242424242424242424242424242424242424242
+        run: |
+          bash -n scripts/postai-ollama-host-preflight.sh
+          bash scripts/postai-ollama-host-preflight.sh --help
+          docker compose --profile ollama config -q
+
       - name: Typecheck, lint, unit tests, schema, assets, and production dependency audit
         run: |
           npm run typecheck
