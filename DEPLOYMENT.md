@@ -21,26 +21,17 @@
 - `migrate`: one-shot Drizzle migration, gated before `web` starts. Production migrations require a verified PostAI database backup first.
 - Required host-specific settings and all secrets remain in the existing approved Dokploy secret/environment store or a root-only server-side file outside Git. Never commit `.env`, model credentials, production dumps or admin/encryption keys.
 
-## Unresolved host facts — stop before install or pull
+## Host preflight findings and remaining gates
 
-The repository has conflicting historical statements: `SERVER_INVENTORY.md` (2026-12-14) says it observed no PostAI production containers/router and records host alias `collabrains-production`, while the older `DEPLOYMENT.md` text asserted an existing PostAI deployment. Neither report proves that `cbhq002` is the same machine or reflects its current state. The inventory also records a time-sync discrepancy and elevated swap use at that observation. No current NetBird status/policy, live CPU/RAM/disk, GPU, Dockploy project identity, host port binding, or backup/restore result is available to this session.
+An operator ran the read-only preflight on 2026-12-15. The supplied output verifies the short hostname as `CBHQ002`, Ubuntu 24.04.5, 4 CPU threads, 7.8 GiB RAM with 4.4 GiB available at that instant, 2 GiB swap with none used, about 165 GiB free on the Docker filesystem, and no NVIDIA GPU. The host clock reported NTP synchronized. Docker 29.10.1 and Compose 5.8.1 are present; `dokploy-network` is an attachable Swarm overlay.
 
-Run only this read-only script next, on the host explicitly named `cbhq002`:
+The existing PostAI Compose project is already present: its `web` and `db` services were running and healthy; `migrate` had exited; PostgreSQL uses its own named persistent volume. No PostAI Ollama container or Ollama model volume was present, and no host listener was found on TCP/11434. Therefore reuse the existing PostAI/Dokploy project; do not create a second app/DB stack. The supplied host check also returned HTTP 200 from the approved HTTPS hostname with successful TLS verification. NetBird reported the daemon connected and one local route; the central policy was not checked in the management UI.
 
-```bash
-bash scripts/postai-ollama-host-preflight.sh
-```
+**Capacity gate:** the default Ollama Compose ceiling is 4 GiB, while the host snapshot showed only 4.4 GiB available and no swap in use. Giving Ollama the whole ceiling could leave roughly 0.4 GiB available before a model's additional runtime/context needs or changes in other services. This is not an acceptable production safety margin for the vision + structured-output workload. No Ollama service was started and no model was pulled. For the only implemented AI use (vision document analysis), the model must handle image input plus structured JSON; the UI's `qwen2.5vl:3b` example remains unapproved. Do not deploy/pull a production model on the current measured headroom.
 
-It refuses to query Docker unless the lower-cased short hostname is exactly `cbhq002` (so `CBHQ002` is accepted). It inspects only safe metadata for PostAI-named containers, volumes and networks, never environment values or database contents. If exactly one running PostAI `web` and `ollama` service are found, it makes a read-only `/api/tags` request from the web container and prints only model names/sizes. It does not install packages, start/stop services, pull images/models, modify NetBird, or access another server. It reports NetBird client connectivity and local VPN interface data; central NetBird policy still must be checked in the self-hosted management UI at `https://vpn.collabrains.nl`.
+The earlier `SERVER_INVENTORY.md` and old deployment prose conflict about whether the app existed; the operator's supplied live preflight now resolves that point for this snapshot. However, the exact Dokploy source/config path, protected backup destination, and a verified PostAI backup/restore drill remain unknown. Do not touch the existing Compose project until its controller/source is identified and a PostAI backup is integrity-checked.
 
-Stop and review the results if any of these apply:
-
-1. the host identity differs, Docker/Dockploy is unavailable, `dokploy-network` is absent, or a Compose/PostAI project or volume name conflicts with the intended isolated stack;
-2. the current PostAI app/database/routers are already present and their owner-managed configuration is not identified;
-3. TLS/DNS, the system clock, NetBird connectivity, or the required backup location is unhealthy;
-4. available memory/disk/CPU cannot safely accommodate the selected vision model while preserving capacity for existing services.
-
-The current Compose resource defaults (2 CPU and 4 GiB memory) are ceilings, not a capacity finding. No GPU is assumed. Do not choose/pull a model based only on advertised model-file size.
+The current Compose resource defaults (2 CPU and 4 GiB memory) are ceilings, not a capacity finding. No GPU is assumed. Do not choose/pull a model based only on advertised model-file size. The host check script is read-only; it never reads container environment values or database contents, changes services, pulls images/models, modifies NetBird, or accesses another server.
 
 ## Gated rollout after preflight review
 
@@ -63,8 +54,9 @@ The current Compose resource defaults (2 CPU and 4 GiB memory) are ceilings, not
 
 ## Current completion status
 
-- Code and CI: complete at the referenced `main` commit; PR #6 CI passed.
-- Host preflight: not yet run on `cbhq002` in this session.
-- NetBird/Dokploy/live DNS/TLS/resources: unverified.
+- Code and CI: PR #6 is merged; PR #7 added the host preflight and Compose healthcheck. Its GitHub CI run `49634516023` passed.
+- Host preflight: operator-supplied snapshot received on 2026-12-15; findings and the RAM safety stop are recorded above. No private IP address is recorded here.
+- DNS/HTTPS and the local NetBird daemon were observed healthy in that snapshot; NetBird central policies were not verified.
+- Existing PostAI web/DB services are healthy and Postgres has its own persistent volume; exact Dokploy source/config and backup destination remain to be identified.
 - Ollama install/model pull/provider configuration/deployment/backup restore drill: not performed.
-- Do not report the definition of done as satisfied until the post-preflight acceptance and restore drill pass.
+- Do not report the definition of done as satisfied until the RAM gate, verified backup/restore, actual AI acceptance and network/renewed health checks pass.
