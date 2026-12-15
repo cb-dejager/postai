@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Phase 3 audit and verification (local only; release blocked)
+
+- The requested `AUDIT_REPORT.md` is not present in the checkout. Reviewed the checked-in project/deployment guidance and ran the project’s static checks, tests, production build, and local production-asset smoke checks. No reproducible application-code defect was identified, so no application source or test was changed.
+- The active session branch is `arena/c1de9872-postai`; `production-readiness` is a separate remote branch at the starting commit. Branch switching and pushing to a different branch are unavailable in this session. No push or deployment was performed.
+- On Node 24.24.0 after deterministic `npm ci`: typecheck, lint, 7 unit tests, Drizzle migration consistency check, production build, and production dependency audit passed. The production build compiled all 17 page-route entries (including the dynamic letter page); build metadata used a dummy database URL only and no live database was accessed.
+- The 37-test Playwright E2E run used an ephemeral in-memory PGlite database and synthetic test data: 17 passed, 2 were skipped because the signed Stripe integration tests require local test-only Stripe credentials, and 18 browser-driven tests could not start because Playwright’s Chromium executable and required system libraries are absent. The 18 failures were browser-launch errors, not observed app assertions. Do not treat the E2E suite as complete.
+- All checked-in PWA manifest, service-worker, offline HTML, logo icons, and image assets returned HTTP 200 from the local production server. Browser-level service-worker/offline installation and responsive inspection across five viewport sizes remain unverified.
+- Dokploy documentation records a historic host alias and Dokploy version, but no Dokploy URL/CLI/API authorization was found in the current workspace. No Dokploy, server, database, volume, or other infrastructure was accessed or changed.
+
 ## 2026-12-02 — Disposable PostgreSQL integration validation and demo asset repair (local only)
 
 - Ran an isolated PostgreSQL 17.12 test container on the existing server, using a 512 MiB cap, dedicated temporary network, no volume, and loopback-only published port through SSH tunnel. Applied the current Drizzle migration successfully. Ran three Playwright integration tests: duplicate credit webhook idempotency, subscription active/past_due/canceled plus mismatched subscription protection, and admin Stripe/SMTP secret encryption at rest; all passed.

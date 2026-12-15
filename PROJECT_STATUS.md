@@ -1,6 +1,15 @@
 # PostAI project status
 
-**As of 2026-12-02 (Arena session date).** Local verification only. The server clock observed during the earlier inventory reported 2026-12-14 UTC and appeared 12 days ahead; confirm before relying on release or TLS timestamps.
+## 2026-12-15 — Phase 3 verification update (local only)
+
+- Active Arena branch: `arena/c1de9872-postai`, starting at `7119b140bdb3b19d03edc803596f74a1ca0a03da`. The remote `production-readiness` branch exists at that starting commit, but it is not the active branch. No branch switch, push, or deployment occurred; this verification record is committed locally on the active branch.
+- The requested `AUDIT_REPORT.md` is absent. The current source has 17 page-route entries in the successful Next.js production build. No application-code defect was reproduced.
+- Node 24.24.0 with `npm ci`: typecheck, ESLint, all 7 unit tests, `db:check`, production build, and `npm audit --omit=dev` passed (0 production dependency findings). Full `npm audit` continues to report four moderate development-tool dependency findings, previously traced to Drizzle Kit’s legacy esbuild-kit chain; no forced dependency downgrade was applied.
+- Full Playwright run: 37 tests discovered; 17 passed, 2 Stripe webhook tests skipped for lack of isolated test-only Stripe credentials, and 18 browser tests failed before test execution because the Playwright Chromium binary/system libraries are unavailable. An ephemeral in-memory PGlite database was used solely for local tests with synthetic data; it is not a substitute for production PostgreSQL. The full E2E suite remains incomplete.
+- Static local HTTP smoke checks returned 200 for the manifest, service worker, offline fallback, all logo icons, and both image assets. The database-backed `/api/health` check returned 500 because no PostgreSQL server was running for that production-server smoke check. Browser-level PWA/offline behavior and five-viewport responsive checks remain outstanding.
+- Dokploy clues are documentation-only: `SERVER_INVENTORY.md` names the historical SSH alias `collabrains-production` and records Dokploy v0.31.11; `DEPLOYMENT.md`/`compose.yaml` describe PostAI services and the previously used public app domain. No current Dokploy management URL, CLI, or API authorization was found. Existing notes contain conflicting historical server/deployment observations; live status is unknown. No infrastructure was contacted or changed.
+
+**As of 2026-12-02 (earlier inventory).** Local verification only. The server clock observed during the earlier inventory reported 2026-12-14 UTC and appeared 12 days ahead; confirm before relying on release or TLS timestamps.
 
 ## Source and repository
 
