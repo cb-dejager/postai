@@ -87,6 +87,12 @@ jobs:
       - name: Build the production application
         run: npm run build
 
+      - name: Smoke-test standalone Dutch/German OCR runtime
+        run: |
+          cp scripts/ocr-runtime-smoke.mjs .next/standalone/ocr-runtime-smoke.mjs
+          trap 'rm -f .next/standalone/ocr-runtime-smoke.mjs' EXIT
+          (cd .next/standalone && node ocr-runtime-smoke.mjs)
+
       - name: Build Alpine runtime image and verify Ollama PDF dependencies
         run: |
           docker build --target runner \
