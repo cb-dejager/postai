@@ -1,6 +1,6 @@
 # PostAI — aanvullend implementatie- en acceptatieplan
 
-Datum: 14 december 2026  
+Datum: 14 december 2026
 Doelbranch: `production-readiness`
 
 ## Huidige uitgangssituatie

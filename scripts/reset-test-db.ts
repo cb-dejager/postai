@@ -9,11 +9,12 @@ async function main() {
   adminUrl.pathname = "/postgres";
   adminUrl.searchParams.delete("host");
   const pool = new Pool({ connectionString: adminUrl.toString() });
+  const quotedDbName = `"${dbName.replaceAll('"', '""')}"`;
   try {
     const active = await pool.query("SELECT pid FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", [dbName]);
     if (active.rowCount) throw new Error(`Refusing to reset ${dbName}: it has active database connections.`);
-    await pool.query(`DROP DATABASE "${dbName}"`);
-    await pool.query(`CREATE DATABASE "${dbName}"`);
+    await pool.query(`DROP DATABASE ${quotedDbName}`);
+    await pool.query(`CREATE DATABASE ${quotedDbName}`);
     console.log(`Reset the isolated local test database ${dbName}.`);
   } finally {
     await pool.end();
