@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState } from "react";
 import {
   ArrowRight,
   BellRing,
   CalendarArrowDown,
   CalendarCheck,
+  CalendarDays,
   LoaderCircle,
 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
@@ -109,14 +109,9 @@ export function AgendaExample() {
           </div>
         </div>
         <div className="relative min-w-0 rounded-[1.4rem] border border-line bg-white p-5 shadow-[0_20px_55px_-35px_#5b32d677] sm:p-7">
-          <Image
-            src="/images/postai-agenda.webp"
-            width={760}
-            height={760}
-            unoptimized
-            alt=""
-            className="pointer-events-none absolute -top-3 right-2 size-[94px] rotate-6 sm:-top-6 sm:right-4 sm:size-32"
-          />
+          <span aria-hidden="true" className="pointer-events-none absolute -top-3 right-3 grid size-[58px] rotate-6 place-items-center rounded-2xl bg-[#f2edff] text-accent shadow-sm ring-1 ring-accent/10 sm:-top-5 sm:right-5 sm:size-[76px]">
+            <CalendarDays className="size-8 sm:size-10" strokeWidth={1.5} />
+          </span>
           <Badge tone="brand">{t("agenda.example")}</Badge>
           <h3 className="mt-2 max-w-[26ch] pr-[68px] text-[17px] font-bold tracking-tight text-ink sm:text-lg">
             {title}

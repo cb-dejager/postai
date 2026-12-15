@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getServerLocale();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} data-scroll-behavior="smooth">
       <body className="min-h-screen bg-canvas font-sans text-ink-2 antialiased">
         <Atmosphere />
         <I18nProvider initialLocale={locale}>

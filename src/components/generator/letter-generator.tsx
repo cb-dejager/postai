@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent, type ChangeEvent } from "react";
 import {
   BookOpenText,
+  Camera,
   Check,
   CheckCircle2,
   FilePlus2,
@@ -78,8 +78,8 @@ type Step = "upload" | "analyzing" | "review";
 const ANALYSIS_STEPS: MessageKey[] = ["gen.stepRead", "gen.stepProfile", "gen.stepDraft"];
 
 const SAMPLE_DOCS = [
-  { key: "de", path: "/images/sample-finanzamt-brief.png", fileName: "finanzamt-werbungskosten-2025.jpg", labelKey: "gen.sampleDe" as const },
-  { key: "nl", path: "/images/sample-belastingdienst-brief.png", fileName: "belastingdienst-zorgtoeslag-2026.jpg", labelKey: "gen.sampleNl" as const },
+  { key: "de", path: "/images/sample-finanzamt-brief.png", fileName: "finanzamt-werbungskosten-2025.png", labelKey: "gen.sampleDe" as const },
+  { key: "nl", path: "/images/sample-belastingdienst-brief.png", fileName: "belastingdienst-zorgtoeslag-2026.png", labelKey: "gen.sampleNl" as const },
 ];
 
 export function LetterGenerator({
@@ -451,7 +451,7 @@ export function LetterGenerator({
                     </div>
                   ) : (
                     <>
-                      <Image src="/images/step-camera.webp" unoptimized width={320} height={320} alt="" className="size-[90px] mix-blend-multiply transition group-hover:scale-105" />
+                      <span className="grid size-[90px] place-items-center rounded-3xl bg-brand-50 text-accent shadow-inner ring-1 ring-accent/10 transition group-hover:scale-105"><Camera className="size-10" strokeWidth={1.6} aria-hidden="true" /></span>
                       <p className="mt-2 text-[17px] font-bold text-ink">{t("gen.dropTitle")}</p>
                       <p className="mt-1.5 max-w-sm text-sm text-slate-500">{t("gen.dropText")}</p>
                       <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-slate-500">

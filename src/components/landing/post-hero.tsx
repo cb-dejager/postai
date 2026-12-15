@@ -6,11 +6,14 @@ import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Camera,
   Check,
+  FileText,
   CircleCheck,
   LayoutDashboard,
   LoaderCircle,
   Play,
+  Send,
   Sparkles,
 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
@@ -23,9 +26,9 @@ import { profileToSender, SAMPLE_PROFILE } from "@/lib/profile/repository";
 import styles from "./post-hero.module.css";
 
 const steps = [
-  ["camera", "landing.step1", "landing.short1"],
-  ["document", "landing.step2", "landing.short2"],
-  ["mail", "landing.step3", "landing.short3"],
+  [Camera, "landing.step1", "landing.short1"],
+  [FileText, "landing.step2", "landing.short2"],
+  [Send, "landing.step3", "landing.short3"],
 ] as const;
 
 export function DemoAction({ extended = false }: { extended?: boolean }) {
@@ -139,21 +142,6 @@ export function PostHero({ startUrl }: { startUrl: string }) {
             aria-label={t("landing.preview")}
             aria-haspopup="dialog"
           >
-            <svg
-              className={styles.trail}
-              viewBox="0 0 680 560"
-              fill="none"
-              aria-hidden
-            >
-              <path
-                d="M112 453C-13 484 -24 297 126 300C244 303 494 351 562 234C597 174 561 125 535 145C493 176 556 210 595 165C617 140 623 103 621 74"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeDasharray="5 7"
-                strokeLinecap="round"
-              />
-              <circle cx="112" cy="453" r="3.5" fill="currentColor" />
-            </svg>
             <Image
               src="/images/postai-envelope.webp"
               alt=""
@@ -195,15 +183,11 @@ export function PostHero({ startUrl }: { startUrl: string }) {
           {t("landing.stepsTitle")}
         </h2>
         <ol>
-          {steps.map(([image, title, text], i) => (
-            <li key={image} className="cb-card cb-card-hover">
-              <Image
-                src={`/images/step-${image}.webp`}
-                width={320}
-                height={320}
-                alt=""
-                unoptimized
-              />
+          {steps.map(([Icon, title, text], i) => (
+            <li key={title} className="cb-card cb-card-hover">
+              <span className="mb-3 grid size-16 place-items-center rounded-2xl bg-brand-50 text-accent ring-1 ring-accent/10 sm:size-[72px]">
+                <Icon className="size-8" strokeWidth={1.7} aria-hidden="true" />
+              </span>
               <p className={styles.stepLabel}>
                 {t("landing.stepNumber", { step: `0${i + 1}` })}
               </p>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, Package, Send } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
-import type { MessageKey } from "@/i18n/messages";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import type { NotificationDto } from "@/lib/types";
@@ -76,7 +75,9 @@ export function NotificationBell({ className = "" }: { className?: string }) {
   }
 
   function copy(item: NotificationDto): { title: string; text: string } {
-    const title = t(`notif.${item.kind}` as MessageKey, { title: item.payload.title ?? "" });
+    const title = t(item.kind === "order_paid" ? "notif.orderPaid" : "notif.orderSent", {
+      title: item.payload.title ?? "",
+    });
     if (item.kind === "order_sent") {
       const code = item.payload.trackingCode;
       return {
