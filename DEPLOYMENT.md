@@ -31,7 +31,7 @@ Run only this read-only script next, on the host explicitly named `cbhq002`:
 bash scripts/postai-ollama-host-preflight.sh
 ```
 
-It refuses to query Docker unless `hostname -s` is exactly `cbhq002`. It inspects only safe metadata for PostAI-named containers, volumes and networks, never environment values or database contents. If exactly one running PostAI `web` and `ollama` service are found, it makes a read-only `/api/tags` request from the web container and prints only model names/sizes. It does not install packages, start/stop services, pull images/models, modify NetBird, or access another server. It reports NetBird client connectivity and local VPN interface data; central NetBird policy still must be checked in the self-hosted management UI at `https://vpn.collabrains.nl`.
+It refuses to query Docker unless the lower-cased short hostname is exactly `cbhq002` (so `CBHQ002` is accepted). It inspects only safe metadata for PostAI-named containers, volumes and networks, never environment values or database contents. If exactly one running PostAI `web` and `ollama` service are found, it makes a read-only `/api/tags` request from the web container and prints only model names/sizes. It does not install packages, start/stop services, pull images/models, modify NetBird, or access another server. It reports NetBird client connectivity and local VPN interface data; central NetBird policy still must be checked in the self-hosted management UI at `https://vpn.collabrains.nl`.
 
 Stop and review the results if any of these apply:
 
