@@ -57,7 +57,7 @@ type Step = "upload" | "analyzing" | "review";
 
 const MIETER_SAMPLE = {
   path: "/images/sample-mieterselbstauskunft.png",
-  fileName: "mieterselbstauskunft.jpg",
+  fileName: "mieterselbstauskunft.png",
   instruction: "2 Personen, keine Kinder, Nichtraucher, keine Haustiere, Mietbeginn 01.04.2026",
 };
 

@@ -1,10 +1,12 @@
-/* PostAI PWA: cache only fingerprinted public assets and a data-free offline page. */
+/* PostAI PWA: cache fingerprinted app assets, fixed public images/icons, and a data-free offline page. */
 const CACHE_PREFIX = "postai-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const OFFLINE_URL = "/offline.html";
 const MAX_STATIC_ENTRIES = 100;
 const STATIC_PATH = /^\/_next\/static\/(?!development\/|webpack\/)/;
 const ICON_PATH = /^\/logo\/icons\/[a-z0-9-]+\.png$/i;
+// Only committed public image files are in /images/; dynamic/private data lives under /api/ and is never handled here.
+const IMAGE_PATH = /^\/images\/[a-z0-9._-]+\.(?:png|jpe?g|webp|avif|gif)$/i;
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -37,7 +39,7 @@ async function storeStaticAsset(cache, request, response) {
   const requests = await cache.keys();
   const assetRequests = requests.filter((item) => {
     const path = new URL(item.url).pathname;
-    return STATIC_PATH.test(path) || ICON_PATH.test(path);
+    return STATIC_PATH.test(path) || ICON_PATH.test(path) || IMAGE_PATH.test(path);
   });
   await Promise.all(assetRequests.slice(0, Math.max(0, assetRequests.length - MAX_STATIC_ENTRIES)).map((item) => cache.delete(item)));
 }
@@ -61,7 +63,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const isStaticAsset = STATIC_PATH.test(url.pathname) || ICON_PATH.test(url.pathname);
+  const isStaticAsset = STATIC_PATH.test(url.pathname) || ICON_PATH.test(url.pathname) || IMAGE_PATH.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {

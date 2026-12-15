@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { decodePdf, isSmtpConfigured, sendPdfEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { FREE_EMAILS_PER_ACCOUNT } from "@/lib/pricing";
+import { unfilledPlaceholders } from "@/lib/letters/preflight";
 import { sendEmailSchema, UUID_RE } from "@/lib/validation";
 import {
   isProduction,
@@ -39,11 +40,25 @@ export async function POST(req: Request) {
   if (data.letterId) {
     if (!UUID_RE.test(data.letterId)) return apiError("invalid_id", 400);
     const [letter] = await db
-      .select({ id: letters.id })
+      .select({
+        id: letters.id,
+        subject: letters.subject,
+        recipientName: letters.recipientName,
+        recipientLine1: letters.recipientLine1,
+        recipientLine2: letters.recipientLine2,
+        body: letters.body,
+      })
       .from(letters)
       .where(and(eq(letters.id, data.letterId), eq(letters.userId, user.id)))
       .limit(1);
     if (!letter) return apiError("not_found", 404);
+    if (unfilledPlaceholders([
+      letter.subject,
+      letter.recipientName,
+      letter.recipientLine1,
+      letter.recipientLine2,
+      letter.body,
+    ]).length) return apiError("unfinished_template", 422);
   }
 
   const pdf = decodePdf(data.pdfBase64);
@@ -115,7 +130,7 @@ export async function POST(req: Request) {
       text: data.text,
       pdf,
       filename: data.filename,
-      senderName: user.name,
+      locale: data.locale,
     });
     return NextResponse.json(
       {

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { eq } from "drizzle-orm";
+import { db } from "../src/db";
 import { systemSettings } from "../src/db/schema";
 import { decryptStoredSecret } from "../src/lib/secure-settings";
+import { invalidateSettingsCache } from "../src/lib/system-settings";
 
 const baseURL = "http://localhost:3000";
 test.use({ baseURL });
@@ -22,11 +24,6 @@ test("admin settings encrypt provider secrets before database persistence", asyn
       !encryptionKey,
     "Requires an isolated local DB plus test-only admin/encryption values",
   );
-  const [{ db }, { invalidateSettingsCache }] = await Promise.all([
-    import("../src/db"),
-    import("../src/lib/system-settings"),
-  ]);
-
   try {
     const login = await request.post("/api/admin/login", {
       data: { password },

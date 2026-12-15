@@ -1,0 +1,108 @@
+name: PostAI CI
+
+on:
+  push:
+    branches: [production-readiness, main]
+  pull_request:
+    branches: [production-readiness, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify PostAI (Node 24, PostgreSQL 16, Playwright 1.66.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      TEST_DATABASE_URL: postgresql://postai:postai@127.0.0.1:5432/postai_test
+      DATABASE_URL: postgresql://postai:postai@127.0.0.1:5432/postai_test
+      POSTAI_SETTINGS_ENCRYPTION_KEY: 4242424242424242424242424242424242424242424242424242424242424242
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postai
+          POSTGRES_PASSWORD: postai
+          POSTGRES_DB: postai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postai -d postai_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify Playwright version and install its Chromium runtime
+        run: |
+          node -e 'const v=require("@playwright/test/package.json").version; if(v!=="1.66.0") { console.error(`Expected Playwright 1.66.0, found ${v}`); process.exit(1); } console.log(`Playwright ${v}`)'
+          npx playwright install --with-deps chromium
+
+      - name: Typecheck, lint, unit tests, schema, assets, and production dependency audit
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test:unit
+          npm run db:check
+          npm run test:assets
+          npm audit --omit=dev --audit-level=high
+
+      - name: Run all core Playwright API, integration, and browser tests
+        run: npm run test:e2e
+
+      - name: Run isolated synthetic Stripe webhook tests
+        env:
+          RUN_LOCAL_STRIPE_WEBHOOK_E2E: "1"
+        run: npm run test:e2e -- tests/payments-webhook.spec.ts
+
+      - name: Build the production application
+        run: npm run build
+
+      - name: Audit production PWA and offline behavior in Chromium
+        run: |
+          mkdir -p .next/standalone/.next/static
+          cp -a .next/static/. .next/standalone/.next/static/
+          DATABASE_URL="$TEST_DATABASE_URL" \
+          NODE_ENV=production \
+          NEXT_PUBLIC_APP_URL=http://127.0.0.1:3000 \
+          HOSTNAME=127.0.0.1 \
+          PORT=3000 \
+          node .next/standalone/server.js > /tmp/postai-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              cat /tmp/postai-next.log
+              exit 1
+            fi
+            sleep 2
+          done
+          PWA_BASE_URL=http://127.0.0.1:3000 npm run test:pwa
+
+      - name: Preserve Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postai-playwright-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

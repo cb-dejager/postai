@@ -76,12 +76,12 @@ export const responseFormat = zodResponseFormat(
 // a sample date to a different upload, even if the filename is identical.
 const examples = new Map([
   [
-    "fb415d6b7bb779154ac6c4c3879572efb32c4b9f6ba1bcf64722b46bfff39072",
-    { country: "NL", quote: "vóór 1 juni 2026" },
+    "adeb0c39617d9b88dbb189764d9583782ada1f0a3d40eb2d77a8a67830388d4a",
+    { country: "NL", quote: "vóór 15 januari 2027" },
   ],
   [
-    "dff25d9cbbe1a9a3e97618ff4574161d4f1ef795f37320fce03c6e0856ec2ed1",
-    { country: "DE", quote: "bis spätestens 15.05.2026" },
+    "13818b8c9314094f36c52ae564b05b326c3dfd36097f89d67f1b4ba5dd492d2f",
+    { country: "DE", quote: "bis spätestens 15.01.2027" },
   ],
 ]);
 
@@ -198,97 +198,73 @@ function buildDemoLetter(
   }
 
   if (sampleCountry === "NL") {
-    const bsn = profile.references.find((ref) => /bsn/i.test(ref.label));
     const subject = hasInstruction
       ? instrTrim.charAt(0).toUpperCase() + instrTrim.slice(1, 95)
-      : "Reactie op voorlopige berekening zorgtoeslag 2026";
+      : "Voorbeeldreactie op fictieve berekening 2026";
     const contactLine = [
       profile.phone ? `telefonisch via ${profile.phone}` : "",
       profile.email ? `per e-mail via ${profile.email}` : "",
-    ]
-      .filter(Boolean)
-      .join(" of ");
-
+    ].filter(Boolean).join(" of ");
     const body = [
       "Geachte heer/mevrouw,",
       "",
       hasInstruction
-        ? `Naar aanleiding van uw brief (kenmerk 9023.441.2) bericht ik u als volgt: ${instrTrim}.`
-        : "Naar aanleiding van uw voorlopige berekening zorgtoeslag 2026 van 14 april 2026 (kenmerk 9023.441.2) bevestig ik de ontvangst en verzoek ik u mijn geschatte toetsingsinkomen voor 2026 te controleren en waar nodig aan te passen.",
+        ? `Naar aanleiding van dit fictieve PostAI-voorbeeld bericht ik u als volgt: ${instrTrim}.`
+        : "Naar aanleiding van de fictieve voorbeeldberekening van PostAI bevestig ik de ontvangst. Dit is testinhoud en geen verzoek van een overheidsinstantie.",
       "",
-      bsn
-        ? `Voor een snelle verwerking vermeld ik mijn ${bsn.label}: ${bsn.value}.`
-        : "",
-      "Indien u aanvullende bewijsstukken of loonstroken nodig heeft, stuur ik deze graag direct na.",
+      "Indien dit een echte brief was, zou ik de gevraagde informatie aan de afzender sturen.",
       contactLine ? `Bij vragen ben ik bereikbaar ${contactLine}.` : "",
       "",
       "Met vriendelijke groet,",
       "",
-      profile.fullName || "Uw naam",
-    ]
-      .filter((entry, idx, arr) => !(entry === "" && arr[idx - 1] === ""))
-      .join("\n");
+      profile.fullName || "Je naam",
+    ].filter((entry, idx, arr) => !(entry === "" && arr[idx - 1] === "")).join("\n");
 
     return {
-      ontvanger_naam: contact?.name ?? "Belastingdienst Toeslagen",
-      ontvanger_adresregel_1: contact?.line1 ?? "Postbus 2865",
-      ontvanger_adresregel_2: contact?.line2 ?? "6401 DJ Heerlen",
-      referentie: bsn
-        ? `9023.441.2 · ${bsn.label}: ${bsn.value}`
-        : "9023.441.2",
+      ontvanger_naam: contact?.name ?? "PostAI Voorbeeldloket",
+      ontvanger_adresregel_1: contact?.line1 ?? "Voorbeeldstraat 1",
+      ontvanger_adresregel_2: contact?.line2 ?? "0000 AA Teststad",
+      referentie: "DEMO-9023.441",
       onderwerp: subject,
       brief_inhoud: body,
-      samenvatting:
-        input.locale === "de"
-          ? "In diesem Beispiel bittet die niederländische Behörde um Prüfung des geschätzten Jahreseinkommens von 28.450 € vor dem 1. Juni 2026."
-          : "In dit voorbeeld vraagt Dienst Toeslagen om het geschatte jaarinkomen van € 28.450 vóór 1 juni 2026 te controleren.",
+      samenvatting: input.locale === "de"
+        ? "Dies ist ein fiktives PostAI-Beispiel. Die Frist bis zum 15. Januar 2027 ist ausschließlich Testinhalt."
+        : "Dit is een fictief PostAI-voorbeeld. De datum 15 januari 2027 is uitsluitend testinhoud.",
     };
   }
 
-  const steuer = profile.references.find((ref) =>
-    /steuer|klant/i.test(ref.label),
-  );
   const subject = hasInstruction
     ? instrTrim.charAt(0).toUpperCase() + instrTrim.slice(1, 95)
-    : "Einkommensteuerbescheid 2025 – Nachweise zu Werbungskosten";
-
+    : "Antwort auf ein fiktives PostAI-Muster";
   const contactLine = [
     profile.phone ? `telefonisch unter ${profile.phone}` : "",
     profile.email ? `per E-Mail an ${profile.email}` : "",
-  ]
-    .filter(Boolean)
-    .join(" oder ");
-
+  ].filter(Boolean).join(" oder ");
   const body = [
-    "Sehr geehrte Frau Schneider,",
+    "Sehr geehrte Damen und Herren,",
     "",
     hasInstruction
-      ? `vielen Dank für Ihr Schreiben. Hiermit möchte ich Folgendes mitteilen: ${instrTrim}.`
-      : "vielen Dank für Ihr Schreiben vom 20.04.2026 zu meiner Einkommensteuererklärung 2025. Ich habe Ihre Anfrage zu den Fahrten zwischen Wohnung und erster Tätigkeitsstätte erhalten.",
+      ? `Zu diesem fiktiven PostAI-Beispiel möchte ich Folgendes mitteilen: ${instrTrim}.`
+      : "Ich bestätige den Erhalt des fiktiven Beispieldokuments von PostAI. Dieser Text ist ein Test und keine Anfrage einer Behörde.",
     "",
-    "Bitte teilen Sie mir mit, ob eine Fahrtenaufstellung und eine Bescheinigung meines Arbeitgebers als Nachweis ausreichen.",
+    "Bei einem echten Schreiben würde ich die angeforderten Informationen an den Absender übermitteln.",
     contactLine ? `Bei Rückfragen erreichen Sie mich ${contactLine}.` : "",
     "",
     "Mit freundlichen Grüßen",
     "",
     profile.fullName || "Ihr Name",
-  ]
-    .filter((entry, idx, arr) => !(entry === "" && arr[idx - 1] === ""))
-    .join("\n");
+  ].filter((entry, idx, arr) => !(entry === "" && arr[idx - 1] === "")).join("\n");
 
   return {
-    ontvanger_naam: contact?.name ?? "Finanzamt Aachen-Innenstadt",
-    ontvanger_adresregel_1: contact?.line1 ?? "Lothringerstraße 44",
-    ontvanger_adresregel_2: contact?.line2 ?? "52070 Aachen",
-    referentie: steuer
-      ? `St.-Nr. 201/5043/1234 · ${steuer.label}: ${steuer.value}`
-      : "St.-Nr. 201/5043/1234",
+    ontvanger_naam: contact?.name ?? "PostAI Musterstelle",
+    ontvanger_adresregel_1: contact?.line1 ?? "Beispielweg 1",
+    ontvanger_adresregel_2: contact?.line2 ?? "00000 Beispielstadt",
+    referentie: "DEMO-201-5043",
     onderwerp: subject,
     brief_inhoud: body,
-    samenvatting:
-      input.locale === "de"
-        ? "Das Finanzamt Aachen-Innenstadt bittet im Beispiel bis zum 15.05.2026 um Nachweise zu den Werbungskosten für 2025."
-        : "In dit voorbeeld vraagt het Finanzamt Aachen-Innenstadt uiterlijk op 15 mei 2026 om bewijs van de reiskosten voor 2025.",
+    samenvatting: input.locale === "de"
+      ? "Dies ist ein fiktives PostAI-Muster. Die Antwortfrist bis zum 15. Januar 2027 ist ausschließlich Testinhalt."
+      : "Dit is een fictief PostAI-voorbeeld. De datum 15 januari 2027 is uitsluitend testinhoud.",
   };
 }
 

@@ -39,6 +39,7 @@ export interface SendPdfInput {
   pdf: Buffer;
   filename: string;
   senderName?: string;
+  locale?: "nl" | "de";
 }
 
 /**
@@ -72,15 +73,21 @@ export async function sendPdfEmail(
         : undefined,
   });
 
-  const signature = input.senderName
-    ? `\n\n—\n${input.senderName} · verstuurd via PostAI`
-    : "\n\n—\nVerstuurd via PostAI";
+  const locale = input.locale === "de" ? "de" : "nl";
+  const senderName = input.senderName?.replace(/[\r\n\p{Cc}]+/gu, " ").trim();
+  const signoff = senderName
+    ? locale === "de"
+      ? `Mit freundlichen Grüßen\n${senderName}`
+      : `Met vriendelijke groet,\n${senderName}`
+    : "";
+  const serviceNote = locale === "de" ? "Automatisch mit PostAI versendet." : "Automatisch verzonden via PostAI.";
+  const text = [input.text.trim(), signoff, `—\n${serviceNote}`].filter(Boolean).join("\n\n");
 
   await transporter.sendMail({
     from: s.mailFrom,
     to: input.to,
     subject: input.subject,
-    text: `${input.text}${signature}`,
+    text,
     attachments: [
       {
         filename: input.filename,

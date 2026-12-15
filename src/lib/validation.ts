@@ -201,4 +201,5 @@ export const sendEmailSchema = z.object({
   pdfBase64: z.string().min(100).max(15_000_000),
   filename: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9._-]+$/),
   letterId: uuidSchema.optional(),
+  locale: z.enum(["nl", "de"]).optional(),
 });

@@ -23,6 +23,7 @@ const schema = z.object({
     .max(100)
     .regex(/^[A-Za-z0-9._-]+$/),
   senderName: z.string().trim().max(160).optional(),
+  locale: z.enum(["nl", "de"]).optional(),
 });
 
 /** POST /api/public/send-email — free email of the print PDF without an account. */
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
       pdf,
       filename: data.filename,
       senderName: data.senderName,
+      locale: data.locale,
     });
     return NextResponse.json(
       { ok: true, demo },

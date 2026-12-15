@@ -342,8 +342,8 @@ export const messages = {
     de: "Ihre Privatsphäre, nach DSGVO",
   },
   "privacy.text": {
-    nl: "Je persoonlijke profiel blijft in deze browser, tenzij je het naar je cliëntprofielen kopieert. Bij AI-analyse gaat je upload met de gekozen profielgegevens naar OpenAI. We bewaren de scan niet als apart bestand. Opgeslagen brieven en bestellingen kunnen wel persoonsgegevens bevatten.",
-    de: "Ihr persönliches Profil bleibt in diesem Browser, außer Sie kopieren es in Ihre Mandantenprofile. Für die KI-Analyse senden wir die Datei mit den gewählten Profildaten an OpenAI. Den Scan speichern wir nicht separat. Gespeicherte Briefe und Bestellungen können personenbezogene Daten enthalten.",
+    nl: "Je persoonlijke profiel blijft in deze browser, tenzij je het naar je afzenderprofielen kopieert. Bij AI-analyse gaat je upload met de gekozen profielgegevens naar de geconfigureerde AI-provider. We bewaren de scan niet als apart bestand. Opgeslagen brieven en bestellingen kunnen wel persoonsgegevens bevatten.",
+    de: "Ihr persönliches Profil bleibt in diesem Browser, außer Sie kopieren es in Ihre Absenderprofile. Für die KI-Analyse wird die Datei mit den gewählten Profildaten an den konfigurierten KI-Anbieter übermittelt. Den Scan speichern wir nicht separat. Gespeicherte Briefe und Bestellungen können personenbezogene Daten enthalten.",
   },
   "privacy.accept": { nl: "Begrepen", de: "Verstanden" },
   "footer.text": {
@@ -1193,7 +1193,7 @@ export const messages = {
 
   // ── Phase 2: Navigation, templates, client profiles, signature, legal ──
   "nav.templates": { nl: "Sjablonen", de: "Vorlagen" },
-  "nav.clients": { nl: "Cliëntprofielen", de: "Mandantenprofile" },
+  "nav.clients": { nl: "Afzenderprofielen", de: "Absenderprofile" },
   "common.copy": { nl: "Dupliceren", de: "Duplizieren" },
   "common.preview": { nl: "Bekijk A4", de: "A4-Vorschau" },
   "common.all": { nl: "Alle", de: "Alle" },
@@ -1244,8 +1244,8 @@ export const messages = {
     nl: "Probeer een voorbeeld:",
     de: "Mit einem Beispiel testen:",
   },
-  "gen.sampleDe": { nl: "Finanzamt-brief", de: "Finanzamt-Brief" },
-  "gen.sampleNl": { nl: "Belastingdienst-brief", de: "Belastingdienst-Brief" },
+  "gen.sampleDe": { nl: "Fictief Duits voorbeeld", de: "Fiktives deutsches Muster" },
+  "gen.sampleNl": { nl: "Fictief Nederlands voorbeeld", de: "Fiktives niederländisches Muster" },
   "gen.sampleLoaded": {
     nl: "Voorbeeldbrief geladen — klik op Analyseer met AI.",
     de: "Beispielbrief geladen – klicken Sie auf Mit KI analysieren.",
@@ -1296,12 +1296,12 @@ export const messages = {
     de: "Hier unterschreiben",
   },
   "prof.syncCloud": {
-    nl: "Kopieer naar cliëntprofielen (cloud)",
-    de: "In Mandantenprofile kopieren (Cloud)",
+    nl: "Kopieer naar afzenderprofielen (cloud)",
+    de: "In Absenderprofile kopieren (Cloud)",
   },
   "prof.syncedCloud": {
-    nl: "Je gegevens zijn als cliëntprofiel opgeslagen",
-    de: "Angaben als Mandantenprofil gespeichert",
+    nl: "Je gegevens zijn als afzenderprofiel opgeslagen",
+    de: "Angaben als Absenderprofil gespeichert",
   },
 
   "tpl.title": { nl: "Sjablonen & formulieren", de: "Vorlagen & Formulare" },
@@ -1332,12 +1332,12 @@ export const messages = {
   "tpl.cat.legal": { nl: "Juridisch", de: "Rechtliches" },
 
   "clients.title": {
-    nl: "Cliënt- & afzenderprofielen",
-    de: "Mandanten- & Absenderprofile",
+    nl: "Afzenderprofielen",
+    de: "Absenderprofile",
   },
   "clients.subtitle": {
-    nl: "Bewaar de afzendergegevens van cliënten, gezinsleden of bedrijven op één plek.",
-    de: "Verwalten Sie die Absenderdaten von Mandanten, Familienmitgliedern und Unternehmen an einem Ort.",
+    nl: "Beheer de persoonlijke of zakelijke gegevens namens wie je brieven opstelt.",
+    de: "Verwalten Sie persönliche oder geschäftliche Angaben der Person oder Firma, in deren Namen Sie schreiben.",
   },
   "clients.add": { nl: "Profiel toevoegen", de: "Profil hinzufügen" },
   "clients.importLocal": {
@@ -1364,20 +1364,20 @@ export const messages = {
   },
   "clients.hasSignature": { nl: "Handtekening", de: "Unterschrift" },
   "clients.empty": {
-    nl: "Nog geen cliëntprofielen",
-    de: "Noch keine Mandantenprofile",
+    nl: "Nog geen afzenderprofielen",
+    de: "Noch keine Absenderprofile",
   },
   "clients.emptyText": {
-    nl: "Voeg een zakelijk profiel of cliëntdossier toe, of importeer je gegevens uit Mijn gegevens.",
-    de: "Fügen Sie ein Firmen- oder Mandantenprofil hinzu oder importieren Sie Ihre Daten aus Meine Daten.",
+    nl: "Voeg een profiel toe voor jezelf, een bedrijf of iemand namens wie je schrijft, of neem je gegevens over uit Mijn gegevens.",
+    de: "Fügen Sie ein Profil für sich, ein Unternehmen oder eine Person hinzu, in deren Namen Sie schreiben, oder übernehmen Sie Ihre Angaben aus Meine Daten.",
   },
   "clients.created": { nl: "Profiel aangemaakt", de: "Profil erstellt" },
   "clients.updated": { nl: "Profiel bijgewerkt", de: "Profil aktualisiert" },
   "clients.deleted": { nl: "Profiel verwijderd", de: "Profil gelöscht" },
   "clients.deleteTitle": { nl: "Profiel verwijderen?", de: "Profil löschen?" },
   "clients.deleteText": {
-    nl: "Dit cliëntprofiel wordt verwijderd. Bestaande brieven en bestellingen blijven behouden.",
-    de: "Dieses Mandantenprofil wird gelöscht. Bestehende Briefe und Bestellungen bleiben erhalten.",
+    nl: "Dit afzenderprofiel wordt verwijderd. Bestaande brieven en bestellingen blijven behouden.",
+    de: "Dieses Absenderprofil wird gelöscht. Bestehende Briefe und Bestellungen bleiben erhalten.",
   },
   "clients.refsCount": { nl: "{count} referenties", de: "{count} Referenzen" },
 
@@ -1591,8 +1591,8 @@ export const messages = {
     de: "Formular ausprobieren",
   },
   "form.emailDefaultText": {
-    nl: "In de bijlage vindt u het ingevulde formulier: {title}. Met vriendelijke groet",
-    de: "Im Anhang finden Sie das ausgefüllte Formular: {title}. Mit freundlichen Grüßen",
+    nl: "In de bijlage vindt u het ingevulde formulier als PDF: {title}.",
+    de: "Im Anhang finden Sie das ausgefüllte Formular als PDF: {title}.",
   },
   "admin.mixedBundle": {
     nl: "Selecteer alleen brieven of alleen formulieren voor één printbundel.",
@@ -1638,8 +1638,8 @@ export const messages = {
     de: "Ausgefülltes Formular",
   },
   "guest.emailBody": {
-    nl: "In de bijlage vindt u het ingevulde formulier: {title}. Met vriendelijke groet",
-    de: "Im Anhang finden Sie das ausgefüllte Formular: {title}. Mit freundlichen Grüßen",
+    nl: "In de bijlage vindt u het ingevulde formulier als PDF: {title}.",
+    de: "Im Anhang finden Sie das ausgefüllte Formular als PDF: {title}.",
   },
   "guest.privacyNote": {
     nl: "Je upload wordt alleen op dit moment gelezen. Er wordt niets opgeslagen zonder account.",
@@ -1695,8 +1695,8 @@ export const messages = {
     de: "Meine Daten herunterladen (DSGVO)",
   },
   "privacy.exportText": {
-    nl: "Ontvang een JSON-bestand met je account, brieven, ontvangers, cliëntprofielen, termijnen en bestellingen.",
-    de: "Erhalten Sie eine JSON-Datei mit Konto, Briefen, Empfängern, Mandantenprofilen, Fristen und Bestellungen.",
+    nl: "Ontvang een JSON-bestand met je account, brieven, ontvangers, afzenderprofielen, termijnen en bestellingen.",
+    de: "Erhalten Sie eine JSON-Datei mit Konto, Briefen, Empfängern, Absenderprofilen, Fristen und Bestellungen.",
   },
   "privacy.exportCta": {
     nl: "Download mijn data",
@@ -1711,8 +1711,8 @@ export const messages = {
     de: "Konto und Daten löschen",
   },
   "privacy.deleteText": {
-    nl: "Dit verwijdert je account, brieven, ontvangers, cliëntprofielen, termijnen en bestellingen definitief. Deze actie kan niet ongedaan worden gemaakt.",
-    de: "Dies löscht Konto, Briefe, Empfänger, Mandantenprofile, Fristen und Bestellungen endgültig. Diese Aktion kann nicht rückgängig gemacht werden.",
+    nl: "Dit verwijdert je account, brieven, ontvangers, afzenderprofielen, termijnen en bestellingen definitief. Deze actie kan niet ongedaan worden gemaakt.",
+    de: "Dies löscht Konto, Briefe, Empfänger, Absenderprofile, Fristen und Bestellungen endgültig. Diese Aktion kann nicht rückgängig gemacht werden.",
   },
   "privacy.deleteConfirmLabel": {
     nl: "Typ {keyword} om te bevestigen",
@@ -1777,8 +1777,12 @@ export const messages = {
     de: "Formular mit Ihren Daten vorausgefüllt. Bitte prüfen und restliche Felder ergänzen.",
   },
   "mail.letterBody": {
-    nl: "In de bijlage vindt u mijn brief: {title}. Met vriendelijke groet",
-    de: "Im Anhang finden Sie mein Schreiben: {title}. Mit freundlichen Grüßen",
+    nl: "In de bijlage vindt u de PDF van de brief: {title}.",
+    de: "Im Anhang finden Sie das PDF des Schreibens: {title}.",
+  },
+  "err.unfinished_template": {
+    nl: "Vul eerst alle velden tussen vierkante haken in voordat je deze brief per e-mail of post verstuurt.",
+    de: "Bitte füllen Sie zuerst alle Platzhalter in eckigen Klammern aus, bevor Sie den Brief per E-Mail oder Post versenden.",
   },
   "nav.freeTool": { nl: "Gratis tool", de: "Gratis-Tool" },
   "landing.formFreeCta": {

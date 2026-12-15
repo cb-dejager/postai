@@ -85,9 +85,11 @@ test("the bell shows the unread counter and the bilingual feed", async ({ page }
   await bell.click();
   await expect(bell).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Bekijk verzendingen →" })).toBeVisible();
+  await expect(page.getByText("Betaling ontvangen · Notificatie testbrief")).toBeVisible();
 
   // German copy after switching language.
   await page.getByRole("button", { name: "Duits" }).click();
   await page.getByRole("button", { name: "Benachrichtigungen öffnen" }).click();
   await expect(page.getByRole("link", { name: "Sendungen ansehen →" })).toBeVisible();
+  await expect(page.getByText("Zahlung eingegangen · Notificatie testbrief")).toBeVisible();
 });

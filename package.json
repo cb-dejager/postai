@@ -12,7 +12,9 @@
     "db:check": "drizzle-kit check",
     "test:unit": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test --workers=1",
-    "test:pwa": "node scripts/pwa-smoke.mjs"
+    "test:pwa": "node scripts/pwa-smoke.mjs",
+    "test:assets": "node scripts/audit-assets.mjs",
+    "test:reset": "tsx scripts/reset-test-db.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
