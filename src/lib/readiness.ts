@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { getResolvedSettings, isProviderRecentlyVerified, type ResolvedSystemSettings } from "@/lib/system-settings";
 
 export type ReadinessItem = {
-  id: "database" | "app" | "openai" | "stripe" | "smtp";
+  id: "database" | "app" | "ai" | "stripe" | "smtp";
   ready: boolean;
   missing: string[];
   actionHref: string;
@@ -32,10 +32,15 @@ export async function getReadiness() {
     !settingsReadable ? "settings_storage" : null,
   ].filter((value): value is string => Boolean(value));
 
-  const openaiMissing = [
-    !settings?.openaiApiKey ? "api_key" : null,
-    !isProviderRecentlyVerified(settings?.openaiVerifiedAt ?? null) ? "connection_test" : null,
-  ].filter((value): value is string => Boolean(value));
+  const aiMissing = settings?.aiProvider === "ollama"
+    ? [
+        !(settings.ollamaBaseUrl && settings.ollamaModel) ? "ollama_model" : null,
+        !isProviderRecentlyVerified(settings.ollamaVerifiedAt) ? "ollama_connection_test" : null,
+      ].filter((value): value is string => Boolean(value))
+    : [
+        !settings?.openaiApiKey ? "api_key" : null,
+        !isProviderRecentlyVerified(settings?.openaiVerifiedAt ?? null) ? "connection_test" : null,
+      ].filter((value): value is string => Boolean(value));
 
   const stripeMissing = [
     !settings?.stripeSecretKey ? "secret_key" : null,
@@ -54,7 +59,7 @@ export async function getReadiness() {
   const items: ReadinessItem[] = [
     { id: "database", ready: databaseReady, missing: databaseReady ? [] : ["database_connection"], actionHref: "/admin" },
     { id: "app", ready: appMissing.length === 0, missing: appMissing, actionHref: "/admin" },
-    { id: "openai", ready: openaiMissing.length === 0, missing: openaiMissing, actionHref: "/admin#openai" },
+    { id: "ai", ready: aiMissing.length === 0, missing: aiMissing, actionHref: "/admin#openai" },
     { id: "stripe", ready: stripeMissing.length === 0, missing: stripeMissing, actionHref: "/admin#stripe" },
     { id: "smtp", ready: smtpMissing.length === 0, missing: smtpMissing, actionHref: "/admin#smtp" },
   ];

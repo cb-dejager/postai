@@ -7,6 +7,7 @@ const previousDatabaseUrl = env.DATABASE_URL;
 let generateLetterFromDocument: typeof import("../src/lib/letters/ai").generateLetterFromDocument;
 let fillFormFromDocument: typeof import("../src/lib/letters/forms").fillFormFromDocument;
 let isProviderRecentlyVerified: typeof import("../src/lib/system-settings").isProviderRecentlyVerified;
+let invalidateSettingsCache: typeof import("../src/lib/system-settings").invalidateSettingsCache;
 
 before(async () => {
   // The tested fail-closed paths only need settings lookup to return no row.
@@ -20,6 +21,7 @@ before(async () => {
   generateLetterFromDocument = ai.generateLetterFromDocument;
   fillFormFromDocument = forms.fillFormFromDocument;
   isProviderRecentlyVerified = settings.isProviderRecentlyVerified;
+  invalidateSettingsCache = settings.invalidateSettingsCache;
 });
 
 after(() => {
@@ -28,12 +30,19 @@ after(() => {
 });
 const previousNodeEnv = env.NODE_ENV;
 const previousOpenAiKey = env.OPENAI_API_KEY;
+const previousAiProvider = env.AI_PROVIDER;
+const previousOllamaModel = env.OLLAMA_MODEL;
 
 afterEach(() => {
   if (previousNodeEnv === undefined) delete env.NODE_ENV;
   else env.NODE_ENV = previousNodeEnv;
   if (previousOpenAiKey === undefined) delete env.OPENAI_API_KEY;
   else env.OPENAI_API_KEY = previousOpenAiKey;
+  if (previousAiProvider === undefined) delete env.AI_PROVIDER;
+  else env.AI_PROVIDER = previousAiProvider;
+  if (previousOllamaModel === undefined) delete env.OLLAMA_MODEL;
+  else env.OLLAMA_MODEL = previousOllamaModel;
+  invalidateSettingsCache();
 });
 
 const profile = {
@@ -86,6 +95,7 @@ describe("production AI provider behavior", () => {
   it("does not return a sample form when OpenAI is unconfigured", async () => {
     env.NODE_ENV = "production";
     delete env.OPENAI_API_KEY;
+    invalidateSettingsCache();
 
     await assert.rejects(
       fillFormFromDocument({
@@ -99,6 +109,27 @@ describe("production AI provider behavior", () => {
       (error: unknown) =>
         error instanceof ProviderNotConfiguredError &&
         error.provider === "openai",
+    );
+  });
+
+  it("does not silently fall back from Ollama to a configured OpenAI key", async () => {
+    env.NODE_ENV = "production";
+    env.AI_PROVIDER = "ollama";
+    env.OLLAMA_MODEL = "";
+    env.OPENAI_API_KEY = "sk-test-must-not-be-used";
+    invalidateSettingsCache();
+
+    await assert.rejects(
+      generateLetterFromDocument({
+        demoAccount: false,
+        locale: "nl",
+        document,
+        instruction: "",
+        profile,
+        contact: null,
+        today: "2026-12-02",
+      }),
+      (error: unknown) => error instanceof ProviderNotConfiguredError && error.provider === "ollama",
     );
   });
 });

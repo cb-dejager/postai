@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { generateLetterFromDocument } from "@/lib/letters/ai";
 import { formatLetterDate } from "@/lib/format";
 import { ProviderNotConfiguredError } from "@/lib/provider-errors";
+import { OllamaBusyError, OllamaDocumentError } from "@/lib/ollama";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -112,6 +113,8 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof ProviderNotConfiguredError)
       return apiError("provider_not_configured", 503);
+    if (error instanceof OllamaDocumentError) return apiError(error.code, 422);
+    if (error instanceof OllamaBusyError) return apiError("ai_busy", 503);
     console.error(
       "[generate-letter] AI request failed",
       error instanceof Error ? error.name : "unknown",

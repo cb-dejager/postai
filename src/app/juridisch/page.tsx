@@ -53,8 +53,8 @@ export default async function LegalPage() {
             </li>
             <li>
               {isDe
-                ? "KI-Verarbeitung: Hochgeladene Scans/PDFs werden nur zur Erstellung der Antwort an OpenAI übermittelt und nicht dauerhaft als Datei archiviert."
-                : "AI-verwerking: geüploade foto’s en PDF’s worden alleen doorgestuurd naar OpenAI voor het opstellen van uw antwoordbrief en niet blijvend als losse scan bewaard."}
+                ? "KI-Verarbeitung: Je nach aktiver, vom Administrator getesteter Einstellung werden hochgeladene Scans/PDFs an OpenAI übermittelt oder auf dem PostAI-Host durch Ollama verarbeitet. Es gibt keinen automatischen Anbieterwechsel; Uploads werden nicht dauerhaft als Datei archiviert."
+                : "AI-verwerking: afhankelijk van de door de beheerder ingestelde en geteste provider worden uploads naar OpenAI gestuurd of op de PostAI-host met Ollama verwerkt. Er is geen automatische fallback naar een andere provider; uploads worden niet blijvend als losse bestanden bewaard."}
             </li>
             <li>
               {isDe

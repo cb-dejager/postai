@@ -74,6 +74,12 @@ jobs:
       - name: Build the production application
         run: npm run build
 
+      - name: Build Alpine runtime image and verify Ollama PDF dependencies
+        run: |
+          docker build --target runner \
+            --build-arg NEXT_PUBLIC_APP_URL=https://postai.invalid \
+            --tag postai-ci:runtime .
+
       - name: Audit production PWA and offline behavior in Chromium
         run: |
           mkdir -p .next/standalone/.next/static

@@ -15,6 +15,20 @@
       "when": 1797222252997,
       "tag": "0001_nebulous_the_watchers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797361695146,
+      "tag": "0002_steady_rage",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797361947380,
+      "tag": "0003_previous_rawhide_kid",
+      "breakpoints": true
     }
   ]
 }

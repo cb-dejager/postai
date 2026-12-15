@@ -5,14 +5,14 @@ import {
   ProviderNotConfiguredError,
 } from "@/lib/provider-errors";
 import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
+import { ollamaStructured, prepareOllamaDocument } from "@/lib/ollama";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
 /**
  * Server-only form-filling integration. Reads a photographed/scanned paper form
- * (e.g. Mieterselbstauskunft) with gpt-4o and returns structured rows that the
- * user reviews before printing, emailing or posting. Without OPENAI_API_KEY it
- * returns a clearly labelled demo so the full flow stays testable.
+ * with the explicitly selected OpenAI or self-hosted Ollama provider and returns
+ * structured rows for user review. Unconfigured non-production flows use a demo.
  */
 
 export interface FormProfile {
@@ -217,10 +217,13 @@ export async function fillFormFromDocument(
   input: FillFormInput,
 ): Promise<{ form: FilledForm; demo: boolean }> {
   const settings = await getResolvedSettings();
+  const useOllama = settings.aiProvider === "ollama";
   const apiKey = input.demoAccount && !isProduction() ? undefined : settings.openaiApiKey;
-  const openaiReady = Boolean(apiKey) && (!isProduction() || isProviderRecentlyVerified(settings.openaiVerifiedAt));
-  if (!openaiReady) {
-    if (isProduction()) throw new ProviderNotConfiguredError("openai");
+  const providerConfigured = useOllama
+    ? Boolean(settings.ollamaModel) && (!isProduction() || isProviderRecentlyVerified(settings.ollamaVerifiedAt))
+    : Boolean(apiKey) && (!isProduction() || isProviderRecentlyVerified(settings.openaiVerifiedAt));
+  if (!providerConfigured || (input.demoAccount && !isProduction())) {
+    if (isProduction()) throw new ProviderNotConfiguredError(settings.aiProvider);
     const hash = createHash("sha256")
       .update(input.document.buffer)
       .digest("hex");
@@ -228,7 +231,37 @@ export async function fillFormFromDocument(
     return { form: buildDemoForm(input, sampleKind), demo: true };
   }
 
-  const client = new OpenAI({ apiKey });
+  if (useOllama) {
+    const images = await prepareOllamaDocument(input.document);
+    const parsed = await ollamaStructured({
+      model: settings.ollamaModel,
+      system: FORM_SYSTEM_PROMPT,
+      prompt: buildFormUserText(input),
+      images,
+      schema: fillOutputSchema,
+    });
+    if (!parsed.fields.length) throw new Error("No form fields returned");
+    return {
+      form: {
+        title: parsed.form_title.slice(0, 200) || "Formular",
+        language: parsed.form_language,
+        recipient: {
+          name: parsed.recipient_name.slice(0, 200),
+          line1: parsed.recipient_line1.slice(0, 200),
+          line2: parsed.recipient_line2.slice(0, 200),
+          email: parsed.recipient_email.slice(0, 255),
+        },
+        fields: withIds(parsed.fields.slice(0, 40).map((field) => ({
+          label: field.label.slice(0, 120),
+          value: field.value.slice(0, 500),
+        }))),
+        summary: parsed.summary,
+      },
+      demo: false,
+    };
+  }
+
+  const client = new OpenAI({ apiKey: apiKey! });
   const dataUrl = `data:${input.document.mimeType};base64,${input.document.buffer.toString("base64")}`;
   const documentPart: OpenAI.Chat.ChatCompletionContentPart =
     input.document.mimeType === "application/pdf"

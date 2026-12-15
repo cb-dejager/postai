@@ -168,6 +168,10 @@ export interface SessionUser {
 }
 
 export interface SystemSettingsDto {
+  aiProvider: "openai" | "ollama";
+  ollamaConfigured: boolean;
+  ollamaModel: string;
+  ollamaVerifiedAt: string | null;
   openaiConfigured: boolean;
   openaiApiKeyMasked: string;
   openaiModel: string;

@@ -290,6 +290,10 @@ export const stripeCreditGrants = pgTable(
 
 export const systemSettings = pgTable("system_settings", {
   id: varchar("id", { length: 50 }).primaryKey().default("default"),
+  aiProvider: varchar("ai_provider", { length: 20 }),
+  ollamaModel: varchar("ollama_model", { length: 100 }),
+  ollamaVerifiedAt: timestamp("ollama_verified_at", { withTimezone: true }),
+  ollamaVerifiedConfigHash: varchar("ollama_verified_config_hash", { length: 64 }),
   openaiApiKey: text("openai_api_key"),
   openaiModel: varchar("openai_model", { length: 100 }).default("gpt-4o"),
   openaiVerifiedAt: timestamp("openai_verified_at", { withTimezone: true }),

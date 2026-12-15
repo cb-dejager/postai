@@ -7,8 +7,15 @@ import { systemSettings } from "@/db/schema";
 import type { SystemSettingsDto } from "@/lib/types";
 import { decryptStoredSecret } from "@/lib/secure-settings";
 import { isProduction } from "@/lib/provider-errors";
+import { ollamaConfigurationFingerprint, testOllamaConnection } from "@/lib/ollama";
+
+export type AiProvider = "openai" | "ollama";
 
 export interface ResolvedSystemSettings {
+  aiProvider: AiProvider;
+  ollamaBaseUrl: string;
+  ollamaModel: string;
+  ollamaVerifiedAt: string | null;
   openaiApiKey: string | null;
   openaiModel: string;
   openaiVerifiedAt: string | null;
@@ -60,7 +67,21 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
     // Database might not be migrated yet or in tests
   }
 
+  const configuredProvider = dbRow?.aiProvider ?? process.env.AI_PROVIDER;
   const resolved: ResolvedSystemSettings = {
+    aiProvider: configuredProvider === "ollama" ? "ollama" : "openai",
+    ollamaBaseUrl: process.env.OLLAMA_BASE_URL?.trim() || "http://ollama:11434",
+    ollamaModel: dbRow?.ollamaModel || process.env.OLLAMA_MODEL?.trim() || "",
+    ollamaVerifiedAt: (() => {
+      if (!dbRow?.ollamaVerifiedAt || !dbRow.ollamaVerifiedConfigHash) return null;
+      try {
+        return dbRow.ollamaVerifiedConfigHash === ollamaConfigurationFingerprint(dbRow.ollamaModel || process.env.OLLAMA_MODEL?.trim() || "")
+          ? dbRow.ollamaVerifiedAt.toISOString()
+          : null;
+      } catch {
+        return null;
+      }
+    })(),
     openaiApiKey:
       decryptStoredSecret(dbRow?.openaiApiKey) ||
       process.env.OPENAI_API_KEY ||
@@ -108,6 +129,10 @@ export function maskSecret(secret: string | null | undefined): string {
 export async function getSystemSettingsDto(): Promise<SystemSettingsDto> {
   const s = await getResolvedSettings();
   return {
+    aiProvider: s.aiProvider,
+    ollamaConfigured: Boolean(s.ollamaBaseUrl && s.ollamaModel),
+    ollamaModel: s.ollamaModel,
+    ollamaVerifiedAt: s.ollamaVerifiedAt,
     openaiConfigured: Boolean(s.openaiApiKey),
     openaiApiKeyMasked: maskSecret(s.openaiApiKey),
     openaiModel: s.openaiModel,
@@ -136,6 +161,12 @@ export async function getDynamicStripe(): Promise<Stripe | null> {
   const s = await getResolvedSettings();
   if (!s.stripeSecretKey) return null;
   return new Stripe(s.stripeSecretKey);
+}
+
+export async function testConfiguredOllamaConnection(): Promise<{ success: boolean; message: string }> {
+  const settings = await getResolvedSettings();
+  if (!settings.ollamaModel) return { success: false, message: "Vul eerst de Ollama-modeltag in." };
+  return testOllamaConnection(settings.ollamaModel);
 }
 
 export async function testOpenAIConnection(): Promise<{ success: boolean; message: string }> {
