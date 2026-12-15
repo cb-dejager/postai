@@ -65,6 +65,8 @@ jobs:
         run: |
           bash -n scripts/postai-ollama-host-preflight.sh
           bash scripts/postai-ollama-host-preflight.sh --help
+          bash -n scripts/postai-cbhq002-ollama-bootstrap.sh
+          bash scripts/postai-cbhq002-ollama-bootstrap.sh --help
           docker compose --profile ollama config -q
 
       - name: Typecheck, lint, unit tests, schema, assets, and production dependency audit
