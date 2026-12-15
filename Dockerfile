@@ -39,8 +39,8 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Ensure the standalone runtime includes the CPU-compatible PDF and OCR packages/data.
-RUN node --input-type=module -e 'const { createCanvas } = await import("@napi-rs/canvas"); const canvas = createCanvas(1, 1); if (canvas.width !== 1) process.exit(1); await import("pdfjs-dist/legacy/build/pdf.mjs"); await import("tesseract.js"); const { createRequire } = await import("node:module"); const { existsSync } = await import("node:fs"); const { dirname, join } = await import("node:path"); const require = createRequire(`${process.cwd()}/package.json`); for (const code of ["nld", "deu"]) { const pkg = require.resolve(`@tesseract.js-data/${code}`); if (!existsSync(join(dirname(pkg), "4.0.0_best_int", `${code}.traineddata.gz`))) throw new Error(`Missing ${code} OCR data`); }'
+# Ensure the standalone runtime includes and can load the CPU-compatible PDF renderer.
+RUN node --input-type=module -e 'const { createCanvas } = await import("@napi-rs/canvas"); const canvas = createCanvas(1, 1); if (canvas.width !== 1) process.exit(1); await import("pdfjs-dist/legacy/build/pdf.mjs");'
 USER nextjs
 EXPOSE 3000
 CMD ["node", "server.js"]
