@@ -1,13 +1,22 @@
 import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createWorker } from "tesseract.js";
 import { z } from "zod";
 
 const REQUEST_TIMEOUT_MS = 105_000;
 const MAX_PDF_PAGES = 4;
 const MAX_IMAGE_DIMENSION = 1800;
 const MAX_RENDERED_BYTES = 8 * 1024 * 1024;
+const MAX_OCR_CHARACTERS = 24_000;
+const MIN_OCR_CHARACTERS = 20;
+const packageRequire = createRequire(`${process.cwd()}/package.json`);
 
 let inferenceActive = false;
+let ocrActive = false;
 
 export class OllamaBusyError extends Error {
   constructor() {
@@ -17,7 +26,7 @@ export class OllamaBusyError extends Error {
 }
 
 export class OllamaDocumentError extends Error {
-  readonly code: "ollama_pdf_pages" | "ollama_document_invalid";
+  readonly code: "ollama_pdf_pages" | "ollama_document_invalid" | "ollama_ocr_failed";
 
   constructor(code: OllamaDocumentError["code"]) {
     super(code);
@@ -63,7 +72,7 @@ async function getJson(url: URL, timeoutMs = 15_000): Promise<unknown> {
 }
 
 async function withInferenceLock<T>(fn: () => Promise<T>): Promise<T> {
-  if (inferenceActive) throw new OllamaBusyError();
+  if (inferenceActive || ocrActive) throw new OllamaBusyError();
   inferenceActive = true;
   try {
     return await fn();
@@ -132,16 +141,79 @@ async function renderDocumentImages(document: {
   }
 }
 
+function copyLanguageData(destination: string, code: "nld" | "deu"): void {
+  const packagePath = code === "nld"
+    ? packageRequire.resolve("@tesseract.js-data/nld")
+    : packageRequire.resolve("@tesseract.js-data/deu");
+  const dataPath = join(dirname(packagePath), "4.0.0_best_int", `${code}.traineddata.gz`);
+  writeFileSync(join(destination, `${code}.traineddata.gz`), readFileSync(dataPath));
+}
+
+/**
+ * OCR scanned PDFs and common image formats entirely on this server. Bundled
+ * Dutch and German language data means requests never depend on a third-party CDN.
+ * A single bounded worker is created per document and terminated before LLM work.
+ */
+export async function extractOllamaDocumentText(document: {
+  buffer: Buffer;
+  mimeType: string;
+}): Promise<string> {
+  if (inferenceActive || ocrActive) throw new OllamaBusyError();
+  ocrActive = true;
+  let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
+  let languageDirectory: string | undefined;
+  try {
+    const images = await renderDocumentImages(document);
+    languageDirectory = mkdtempSync(join(tmpdir(), "postai-ocr-"));
+    copyLanguageData(languageDirectory, "nld");
+    copyLanguageData(languageDirectory, "deu");
+    worker = await createWorker("nld+deu", undefined, {
+      langPath: languageDirectory,
+      gzip: true,
+      cacheMethod: "none",
+    });
+
+    const pages: string[] = [];
+    let characterCount = 0;
+    for (const image of images) {
+      const result = await worker.recognize(image);
+      const text = result.data.text.trim();
+      if (!text) continue;
+      const remaining = MAX_OCR_CHARACTERS - characterCount;
+      if (remaining <= 0) break;
+      pages.push(text.slice(0, remaining));
+      characterCount += Math.min(text.length, remaining);
+    }
+
+    const text = pages.join("\n\n").trim();
+    if (text.replace(/\s/g, "").length < MIN_OCR_CHARACTERS) {
+      throw new OllamaDocumentError("ollama_ocr_failed");
+    }
+    return text;
+  } catch (error) {
+    if (error instanceof OllamaDocumentError || error instanceof OllamaBusyError) throw error;
+    throw new OllamaDocumentError("ollama_ocr_failed");
+  } finally {
+    try {
+      if (worker) await worker.terminate();
+    } finally {
+      try {
+        if (languageDirectory) rmSync(languageDirectory, { recursive: true, force: true });
+      } finally {
+        ocrActive = false;
+      }
+    }
+  }
+}
+
 export async function ollamaStructured<T extends z.ZodType>(input: {
   model: string;
   system: string;
   prompt: string;
   schema: T;
-  images?: Buffer[];
   timeoutMs?: number;
 }): Promise<z.infer<T>> {
   return withInferenceLock(async () => {
-    const images = input.images ?? [];
     const jsonSchema = z.toJSONSchema(input.schema);
     const response = await fetch(endpoint("api/chat"), {
       method: "POST",
@@ -156,7 +228,7 @@ export async function ollamaStructured<T extends z.ZodType>(input: {
         format: jsonSchema,
         messages: [
           { role: "system", content: `${input.system}\n\nReturn an object matching this JSON schema exactly: ${JSON.stringify(jsonSchema)}` },
-          { role: "user", content: input.prompt, ...(images.length ? { images: images.map((image) => image.toString("base64")) } : {}) },
+          { role: "user", content: input.prompt },
         ],
         options: { temperature: 0.2, num_ctx: 4096, num_predict: 1800 },
       }),
@@ -174,13 +246,6 @@ export async function ollamaStructured<T extends z.ZodType>(input: {
   });
 }
 
-export async function prepareOllamaDocument(document: {
-  buffer: Buffer;
-  mimeType: string;
-}): Promise<Buffer[]> {
-  return renderDocumentImages(document);
-}
-
 export async function testOllamaConnection(model: string): Promise<{ success: boolean; message: string }> {
   if (!model.trim()) return { success: false, message: "Vul eerst de Ollama-modeltag in." };
   try {
@@ -188,21 +253,15 @@ export async function testOllamaConnection(model: string): Promise<{ success: bo
     const modelExists = tags.models?.some((item) => item.name === model);
     if (!modelExists) return { success: false, message: `Model ${model} is niet geïnstalleerd in Ollama. Er wordt niets automatisch gedownload.` };
 
-    const testImage = createCanvas(32, 32);
-    const imageContext = testImage.getContext("2d");
-    imageContext.fillStyle = "#00ff00";
-    imageContext.fillRect(0, 0, 32, 32);
-    const image = testImage.toBuffer("image/png");
     const result = await ollamaStructured({
       model,
-      system: "Return only the requested JSON.",
-      prompt: "The attached test image is a solid color. Identify its dominant color and return the exact color name.",
-      images: [image],
-      schema: z.object({ color: z.literal("green") }),
+      system: "Return only the requested JSON object.",
+      prompt: 'Reply with status "ok" to confirm that you can process text and structured JSON.',
+      schema: z.object({ status: z.literal("ok") }),
       timeoutMs: 60_000,
     });
-    if (result.color !== "green") return { success: false, message: "Ollama reageerde, maar de vision-test gaf geen geldig resultaat." };
-    return { success: true, message: `Ollama en model ${model} zijn bereikbaar; de vision- en JSON-test is geslaagd.` };
+    if (result.status !== "ok") return { success: false, message: "Ollama reageerde, maar de tekst- en JSON-test gaf geen geldig resultaat." };
+    return { success: true, message: `Ollama en model ${model} zijn bereikbaar; de tekst- en JSON-test is geslaagd.` };
   } catch {
     return { success: false, message: "Ollama-verbinding mislukt. Controleer de server-URL, het model en of de dienst bereikbaar is." };
   }

@@ -25,7 +25,8 @@ fi
 
 host_short="$(hostname -s 2>/dev/null || hostname)"
 printf 'host=%s\n' "$host_short"
-if [[ "$host_short" != "$EXPECTED_HOST" ]]; then
+# Linux may capitalize the configured short hostname; compare ASCII case-insensitively.
+if [[ "${host_short,,}" != "$EXPECTED_HOST" ]]; then
   echo "STOP: expected host '$EXPECTED_HOST'; no host services were queried." >&2
   exit 2
 fi

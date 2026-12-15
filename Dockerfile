@@ -39,8 +39,11 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=build --chown=nextjs:nodejs /app/public ./public
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Ensure the standalone runtime includes and can load the CPU-compatible PDF renderer.
+COPY --from=build --chown=nextjs:nodejs /app/scripts/ocr-runtime-smoke.mjs ./ocr-runtime-smoke.mjs
+# Ensure the standalone runtime includes the CPU-compatible PDF renderer.
 RUN node --input-type=module -e 'const { createCanvas } = await import("@napi-rs/canvas"); const canvas = createCanvas(1, 1); if (canvas.width !== 1) process.exit(1); await import("pdfjs-dist/legacy/build/pdf.mjs");'
 USER nextjs
+# Exercise OCR from the final standalone image as the non-root runtime user.
+RUN node ./ocr-runtime-smoke.mjs && rm ./ocr-runtime-smoke.mjs
 EXPOSE 3000
 CMD ["node", "server.js"]

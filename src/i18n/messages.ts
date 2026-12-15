@@ -111,6 +111,10 @@ export const messages = {
     nl: "De PDF of afbeelding kon niet veilig voor de lokale AI worden voorbereid. Probeer een andere scan.",
     de: "Das PDF oder Bild konnte nicht sicher für die lokale KI vorbereitet werden. Bitte versuchen Sie einen anderen Scan.",
   },
+  "err.ollama_ocr_failed": {
+    nl: "De lokale tekstherkenning kon te weinig tekst lezen. Probeer een scherpere scan of typ de belangrijkste gegevens over.",
+    de: "Die lokale Texterkennung konnte zu wenig Text lesen. Bitte versuchen Sie einen schärferen Scan oder geben Sie die wichtigsten Angaben ein.",
+  },
   "err.provider_not_configured": {
     nl: "Deze dienst is nog niet geconfigureerd. Neem contact op met de beheerder.",
     de: "Dieser Dienst ist noch nicht konfiguriert. Bitte kontaktieren Sie den Administrator.",

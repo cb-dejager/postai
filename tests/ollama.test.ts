@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createCanvas } from "@napi-rs/canvas";
 import { jsPDF } from "jspdf";
-import { OllamaDocumentError, prepareOllamaDocument, testOllamaConnection } from "../src/lib/ollama";
+import {
+  extractOllamaDocumentText,
+  OllamaDocumentError,
+  testOllamaConnection,
+} from "../src/lib/ollama";
 
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -10,7 +15,7 @@ function response(body: unknown, status = 200): Response {
   });
 }
 
-test("Ollama vision check verifies an existing model and never pulls one", async () => {
+test("Ollama text check verifies an existing model and never pulls one", async () => {
   const oldUrl = process.env.OLLAMA_BASE_URL;
   const oldFetch = globalThis.fetch;
   const calls: Array<{ url: string; method: string; body?: Record<string, unknown> }> = [];
@@ -20,20 +25,23 @@ test("Ollama vision check verifies an existing model and never pulls one", async
     const method = init?.method ?? "GET";
     const body = typeof init?.body === "string" ? JSON.parse(init.body) as Record<string, unknown> : undefined;
     calls.push({ url, method, body });
-    if (url.endsWith("/api/tags")) return response({ models: [{ name: "vision:small" }] });
-    if (url.endsWith("/api/chat")) return response({ message: { content: "{\"color\":\"green\"}" } });
+    if (url.endsWith("/api/tags")) return response({ models: [{ name: "text:small" }] });
+    if (url.endsWith("/api/chat")) return response({ message: { content: "{\"status\":\"ok\"}" } });
     return response({}, 404);
   }) as typeof fetch;
 
   try {
-    const result = await testOllamaConnection("vision:small");
-    assert.deepEqual(result, { success: true, message: "Ollama en model vision:small zijn bereikbaar; de vision- en JSON-test is geslaagd." });
+    const result = await testOllamaConnection("text:small");
+    assert.deepEqual(result, { success: true, message: "Ollama en model text:small zijn bereikbaar; de tekst- en JSON-test is geslaagd." });
     assert.deepEqual(calls.map((call) => call.url), [
       "http://ollama:11434/api/tags",
       "http://ollama:11434/api/chat",
     ]);
     assert.equal(calls[1]?.body?.keep_alive, 0);
-    assert.equal(calls[1]?.body?.model, "vision:small");
+    assert.equal(calls[1]?.body?.model, "text:small");
+    const messages = calls[1]?.body?.messages as Array<Record<string, unknown>>;
+    assert.equal(messages?.[1]?.content, 'Reply with status "ok" to confirm that you can process text and structured JSON.');
+    assert.ok(!("images" in (messages?.[1] ?? {})));
     assert.ok(!calls.some((call) => call.url.endsWith("/api/pull")));
   } finally {
     globalThis.fetch = oldFetch;
@@ -63,22 +71,27 @@ test("Ollama test fails closed when the configured model is not already present"
   }
 });
 
-test("PDF input is rendered to bounded JPEG pages for Ollama vision", async () => {
+test("OCR extracts text from PDF pages and rejects PDFs over the page limit", async () => {
   const pdf = new jsPDF();
-  pdf.text("Synthetic PostAI test page", 20, 20);
+  pdf.setFontSize(24);
+  pdf.text("PostAI OCR test document", 20, 30);
   const buffer = Buffer.from(pdf.output("arraybuffer"));
-  const images = await prepareOllamaDocument({ buffer, mimeType: "application/pdf" });
-  assert.equal(images.length, 1);
-  assert.equal(images[0]?.subarray(0, 2).toString("hex"), "ffd8");
-  assert.ok(images[0]!.length < 1_000_000);
+  const text = await extractOllamaDocumentText({ buffer, mimeType: "application/pdf" });
+  assert.match(text, /OCR test document/);
+
+  const tooManyPages = new jsPDF();
+  for (let page = 1; page < 5; page += 1) tooManyPages.addPage();
+  await assert.rejects(
+    extractOllamaDocumentText({ buffer: Buffer.from(tooManyPages.output("arraybuffer")), mimeType: "application/pdf" }),
+    (error: unknown) => error instanceof OllamaDocumentError && error.code === "ollama_pdf_pages",
+  );
 });
 
-test("Ollama rejects PDFs over the page limit instead of silently ignoring pages", async () => {
-  const pdf = new jsPDF();
-  for (let page = 1; page < 5; page += 1) pdf.addPage();
-  const buffer = Buffer.from(pdf.output("arraybuffer"));
+test("OCR rejects blank images instead of passing empty text to the model", async () => {
+  const image = createCanvas(800, 500);
+  image.getContext("2d").fillRect(0, 0, image.width, image.height);
   await assert.rejects(
-    prepareOllamaDocument({ buffer, mimeType: "application/pdf" }),
-    (error: unknown) => error instanceof OllamaDocumentError && error.code === "ollama_pdf_pages",
+    extractOllamaDocumentText({ buffer: image.toBuffer("image/png"), mimeType: "image/png" }),
+    (error: unknown) => error instanceof OllamaDocumentError && error.code === "ollama_ocr_failed",
   );
 });
