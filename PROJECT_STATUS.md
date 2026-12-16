@@ -1,9 +1,9 @@
 # PostAI project status
 
-## 2026-12-16 — Ollama listener startup race under investigation
+## 2026-12-16 — one-cb Ollama private bind verified
 
-- Existing systemd drop-ins include `90-postai-vpn.conf` and a later `bind-localhost.conf`; the earlier `90-` helper was correctly overridden. The revised `zz-` helper passed its effective-environment checks, and operator journal output confirms Ollama logged a bind to the private NetBird address before the helper rolled back. Current state after rollback is healthy, loopback-only, with no `zz-postai-netbird.conf` present.
-- Likely cause is an immediate listener check racing Ollama startup. Updated code polls up to 20 seconds for the exact private listener, reports observed socket output on timeout, and still rolls back on unexpected/wildcard binds. This polling revision is code-only and has not been run on one-cb.
+- Operator ran the updated `zz-` helper successfully. Ollama bound to the one-cb NetBird IPv4, the GET-only `/api/version` check passed, and a fresh read-only inventory reported the API/models reachable via that interface. A second `--apply` did not change anything; it stopped because the managed drop-in already existed. No models were loaded, pulled, selected, or inferred; no firewall, NetBird policy, unrelated service, or PostAI setting changed.
+- The helper is being made idempotent: an exact existing managed drop-in that is last-loaded, has the desired effective OLLAMA_HOST, and passes listener/API checks should return `ALREADY_CONFIGURED` without restart. CBHQ002 host/container connectivity and model acceptance remain pending.
 
 ## 2026-12-16 — one-cb Ollama route preparation (no host changes)
 

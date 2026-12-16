@@ -53,6 +53,20 @@ done
 
 fail() { printf 'STOP: %s\n' "$*" >&2; exit 2; }
 
+classify_listener() {
+  local listener_output="$1"
+  awk -v expected="${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}" '
+    $4 == expected {found=1; next}
+    $4 == "127.0.0.1:11434" || $4 == "[::1]:11434" || NF == 0 {next}
+    {bad=1}
+    END {
+      if (bad) print "unexpected"
+      else if (found) print "ready"
+      else print "waiting"
+    }
+  ' <<<"$listener_output"
+}
+
 host_short="$(hostname -s 2>/dev/null || hostname)"
 printf 'host=%s\n' "$host_short"
 [[ "${host_short,,}" == "$EXPECTED_HOST" ]] || fail "Run only on '$EXPECTED_HOST'; no service or network checks were made."
@@ -86,6 +100,23 @@ if ! awk -v expected="${EXPECTED_NETBIRD_IP}:11434" '
   END { if (bad) exit 1; exit 0 }
 ' <<<"$listener_lines"; then
   fail "Unexpected process/address is listening on TCP/$OLLAMA_PORT; inspect it manually."
+fi
+
+if [[ -e "$DROPIN_FILE" ]]; then
+  expected_dropin="$(printf '[Unit]\nWants=network-online.target netbird.service\nAfter=network-online.target netbird.service\n\n[Service]\nEnvironment="OLLAMA_HOST=%s:%s"' "$EXPECTED_NETBIRD_IP" "$OLLAMA_PORT")"
+  existing_dropin="$(cat "$DROPIN_FILE" 2>/dev/null || true)"
+  [[ "$existing_dropin" == "$expected_dropin" ]] || fail "The managed drop-in path exists with different contents; refusing to overwrite it."
+  dropin_paths="$(systemctl show ollama.service --property=DropInPaths --value 2>/dev/null || true)"
+  [[ "${dropin_paths##* }" == "$DROPIN_FILE" ]] || fail "Existing private-bind drop-in is not the last-loaded override; inspect systemd configuration."
+  effective_environment="$(systemctl show ollama.service --property=Environment --value 2>/dev/null || true)"
+  effective_ollama_host="$(tr ' ' '\n' <<<"$effective_environment" | sed -n 's/^OLLAMA_HOST=//p' | tail -n 1)"
+  [[ "$effective_ollama_host" == "${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}" ]] || fail "Existing drop-in is not the effective OLLAMA_HOST; no changes made."
+  current_listener="$(ss -H -ltn "sport = :$OLLAMA_PORT" 2>/dev/null || true)"
+  [[ "$(classify_listener "$current_listener")" == "ready" ]] || fail "Existing drop-in is present but the private listener is not verified; no changes made."
+  curl --silent --show-error --fail --connect-timeout 2 --max-time 5 "http://${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}/api/version" >/dev/null || fail "Existing private listener failed its GET-only API check."
+  printf 'ollama_listener=%s\n' "$(awk '{print $4}' <<<"$current_listener" | paste -sd, -)"
+  echo 'RESULT=ALREADY_CONFIGURED; no restart or configuration change performed.'
+  exit 0
 fi
 
 if [[ "$mode" == "plan" ]]; then
