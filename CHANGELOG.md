@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Wait for Ollama's private listener before rollback
+
+- Latest operator logs show Ollama did bind the NetBird address, then the helper restarted it back to loopback. The host remains healthy and loopback-only after rollback. This points to the helper checking `ss` too early during Ollama startup.
+- Updated listener verification to poll for up to 20 seconds, allow only the approved private address plus loopback, stop immediately on unexpected addresses, and print the observed listener on timeout. The revised helper has not been run on one-cb.
+
 ## 2026-12-16 — Respect existing Ollama systemd drop-in ordering
 
 - Operator's first guarded apply failed closed and rolled back. Read-only output showed an existing `bind-localhost.conf` loaded after the helper's `90-postai-netbird.conf`, leaving Ollama healthy and loopback-only. No public listener or persistent helper drop-in remained.
