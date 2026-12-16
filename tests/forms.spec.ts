@@ -353,10 +353,9 @@ test("public free email: rejects bad input and stays in demo mode", async ({ req
 test("public /gratis page works fully without signing in", async ({ page }) => {
   await page.goto("/gratis");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Formulierfoto");
-  await page.locator("#guest-name").fill("Jan de Vries");
-  await page.locator("#guest-street").fill("Lindenstraße 14");
-  await page.locator("#guest-postal").fill("52064");
-  await page.locator("#guest-city").fill("Aachen");
+  await page.locator("#guest-sender-edit").click();
+  await page.locator("#guest-sender-input").fill("Jan de Vries\nLindenstraße 14\n52064 Aachen");
+  await page.locator("#guest-sender-save").click();
   await page.getByRole("button", { name: "Mieterselbstauskunft (DE)" }).click();
   await page.getByRole("button", { name: "Formulier uitlezen" }).click();
   await expect(page.locator("#print-area")).toContainText("Mieterselbstauskunft");
@@ -377,10 +376,9 @@ test("public /gratis page works fully without signing in", async ({ page }) => {
 
 test("guest can pick a built-in form without uploading a photo", async ({ page }) => {
   await page.goto("/gratis");
-  await page.locator("#guest-name").fill("Jan de Vries");
-  await page.locator("#guest-street").fill("Lindenstraße 14");
-  await page.locator("#guest-postal").fill("52064");
-  await page.locator("#guest-city").fill("Aachen");
+  await page.locator("#guest-sender-edit").click();
+  await page.locator("#guest-sender-input").fill("Jan de Vries\nLindenstraße 14\n52064 Aachen");
+  await page.locator("#guest-sender-save").click();
   await page.getByRole("button", { name: "Autoschade melden" }).click();
   await expect(page.locator("#print-area")).toContainText("Schadenmeldung");
   await expect(page.locator("#print-area")).toContainText("Jan de Vries");

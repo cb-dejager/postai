@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatAddressBlock, parseAddressBlock } from "../src/lib/address";
+import { detectAddressCountry, formatAddressBlock, parseAddressBlock, splitPostalCity } from "../src/lib/address";
 
 test("parses the official Dutch multi-line address format", () => {
   assert.deepEqual(parseAddressBlock("Julian de Jager\nAchterweg 15\n26831 Bunde"), {
@@ -86,4 +86,14 @@ test("round-trips through formatAddressBlock", () => {
   const value = parseAddressBlock("Julian de Jager\nAchterweg 15\n26831 Bunde");
   assert.equal(formatAddressBlock(value), "Julian de Jager\nAchterweg 15\n26831 Bunde");
   assert.equal(formatAddressBlock(parseAddressBlock("")), "");
+});
+
+test("splitPostalCity handles Dutch and German postal lines", () => {
+  assert.deepEqual(splitPostalCity("52064 Aachen"), { postalCode: "52064", city: "Aachen" });
+  assert.deepEqual(splitPostalCity("1234 AB Maastricht"), { postalCode: "1234 AB", city: "Maastricht" });
+  assert.deepEqual(splitPostalCity("1234AB Maastricht"), { postalCode: "1234 AB", city: "Maastricht" });
+  assert.deepEqual(splitPostalCity(""), { postalCode: "", city: "" });
+  assert.equal(detectAddressCountry("1234 AB Maastricht"), "NL");
+  assert.equal(detectAddressCountry("52064 Aachen"), "DE");
+  assert.equal(detectAddressCountry("Aachen"), null);
 });

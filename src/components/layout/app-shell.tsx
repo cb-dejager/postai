@@ -26,6 +26,7 @@ import { AgendaEditor } from "@/components/agenda/deadline-editor";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ReadinessNotice } from "@/components/layout/readiness-notice";
+import { CookieNotice } from "@/components/layout/cookie-notice";
 import { BrandMark } from "@/components/layout/marketing-shell";
 import { api, clearFallbackSessionToken } from "@/lib/api-client";
 import { formatMoney, PRO_PRICE_CENTS } from "@/lib/pricing";
@@ -172,6 +173,7 @@ function Workspace({ user, children }: { user: SessionUser; children: ReactNode 
 
   return (
     <div className="min-h-screen">
+      <CookieNotice />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-line bg-white/92 backdrop-blur-xl lg:flex">
         <div className="flex h-[4.5rem] items-center justify-between gap-2 border-b border-line px-4">
