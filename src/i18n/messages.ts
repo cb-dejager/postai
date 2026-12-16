@@ -232,24 +232,24 @@ export const messages = {
     de: "Foto oder PDF hochladen",
   },
   "landing.step1Text": {
-    nl: "Maak een foto van de brief of upload het formulier. Voeg optioneel een instructie toe, zoals “Vraag uitstel van betaling”.",
-    de: "Fotografieren Sie den Brief oder laden Sie das Formular hoch. Optional mit Anweisung, z. B. „Bitte um Zahlungsaufschub“.",
+    nl: "Maak een foto van de brief of upload de PDF. Zeg in één zin wat je wilt, bijvoorbeeld “vraag uitstel van betaling”.",
+    de: "Fotografieren Sie den Brief oder laden Sie das PDF hoch. Sagen Sie in einem Satz, was Sie wollen, z. B. „Bitte um Zahlungsaufschub“.",
   },
   "landing.step2Title": {
     nl: "AI leest en vult in",
     de: "KI liest und füllt aus",
   },
   "landing.step2Text": {
-    nl: "De AI herkent afzender, referentie en deadline, vult je profielgegevens in en stelt een formeel antwoord op. Jij controleert alles in de live A4-preview.",
-    de: "Die KI erkennt Absender, Referenz und Frist, ergänzt Ihre Profildaten und formuliert eine formelle Antwort. Sie prüfen alles in der Live-Vorschau.",
+    nl: "De AI leest de brief, vult jouw gegevens in en schrijft een net antwoord. Jij kijkt mee in de A4-preview en past aan wat je nog wilt.",
+    de: "Die KI liest den Brief, trägt Ihre Daten ein und formuliert eine höfliche Antwort. Sie sehen alles in der A4-Vorschau und ändern noch, was Sie möchten.",
   },
   "landing.step3Title": {
     nl: "Betalen, wij printen & versturen",
     de: "Bezahlen – wir drucken & versenden",
   },
   "landing.step3Text": {
-    nl: "Kies standaard of aangetekend en betaal veilig met iDEAL, PayPal, SEPA of creditcard. Wij printen, couverteren en versturen de brief.",
-    de: "Wählen Sie Standard oder Einschreiben und zahlen Sie sicher per iDEAL, PayPal, SEPA oder Kreditkarte. Wir drucken, kuvertieren und versenden.",
+    nl: "Kies standaard of aangetekend en betaal met iDEAL, PayPal, SEPA of creditcard. Wij printen, vouwen en versturen — jij hoeft niets meer te doen.",
+    de: "Wählen Sie Standard oder Einschreiben und zahlen Sie per iDEAL, PayPal, SEPA oder Kreditkarte. Wir drucken, falzen und versenden — mehr ist nicht zu tun.",
   },
   "landing.audienceTitle": {
     nl: "Gemaakt voor wie met twee landen leeft",
@@ -316,12 +316,12 @@ export const messages = {
   "landing.planProCta": { nl: "Start Pro", de: "Pro starten" },
   "landing.vat": { nl: "Inclusief btw", de: "Inkl. MwSt." },
   "landing.ctaTitle": {
-    nl: "Klaar om die brief van je bureau te halen?",
-    de: "Bereit, den Brief vom Schreibtisch zu holen?",
+    nl: "Welke brief ligt er nu bij jou op tafel?",
+    de: "Welcher Brief liegt bei Ihnen noch auf dem Tisch?",
   },
   "landing.ctaText": {
-    nl: "Maak een gratis account, upload je eerste brief en zie het resultaat binnen een minuut.",
-    de: "Legen Sie ein kostenloses Konto an, laden Sie Ihren ersten Brief hoch und sehen Sie das Ergebnis in unter einer Minute.",
+    nl: "Upload ‘m en zie binnen een minuut wat PostAI ervan maakt. Gratis te proberen, zonder creditcard.",
+    de: "Laden Sie ihn hoch und sehen Sie in einer Minute, was PostAI daraus macht. Kostenlos testen, ohne Kreditkarte.",
   },
   "landing.stat1": {
     nl: "minuten tot klaar antwoord",
@@ -1212,6 +1212,10 @@ export const messages = {
     nl: "Geen abonnement nodig",
     de: "Kein Abo nötig",
   },
+  "landing.freeToTry": {
+    nl: "Gratis proberen — pas betalen bij verzending",
+    de: "Kostenlos testen — erst beim Versand zahlen",
+  },
   "landing.stepsStart": { nl: "In 3 stappen naar", de: "In 3 Schritten zum" },
   "landing.stepsEnd": { nl: "een verzonden brief", de: "versendeten Brief" },
   "landing.step1": { nl: "Upload je brief", de: "Brief hochladen" },
@@ -1726,8 +1730,8 @@ export const messages = {
   "auth.continueWithApple": { nl: "Doorgaan met Apple", de: "Mit Apple fortfahren" },
 "guest.yourDetails": { nl: "Jouw gegevens", de: "Ihre Daten" },
   "guest.senderNeeded": {
-    nl: "Vul je naam en adres in om te kunnen invullen.",
-    de: "Bitte Name und Adresse ausfüllen, um das Formular auszufüllen.",
+    nl: "Plak je naam en adres in één vak — bijvoorbeeld Jan de Vries, Lindenstraße 14, 52064 Aachen. Dan vullen wij het formulier meteen voor je in.",
+    de: "Fügen Sie Name und Adresse in einem Feld ein – z. B. Jan de Vries, Lindenstraße 14, 52064 Aachen. Dann füllen wir das Formular sofort für Sie aus.",
   },
   "guest.done": {
     nl: "Formulier ingevuld — controleer de velden.",

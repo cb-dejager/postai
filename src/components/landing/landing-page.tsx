@@ -198,6 +198,15 @@ export function LandingPage() {
             })}
           </div>
         </div>
+          <div className="relative mt-10 flex justify-center">
+            <Link
+              href={registerHref("/generator")}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-semibold text-ink shadow-[0_14px_32px_-16px_#00000099] transition hover:-translate-y-px hover:bg-paper"
+            >
+              {t("landing.ctaPrimary")}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
       </section>
 
       {/* ── Pricing ────────────────────────────────────────── */}
