@@ -1,3 +1,5 @@
+> **Historisch document** — gearchiveerd op 2026-12-16 omdat de actuele projectstatus in [CHANGELOG.md](../CHANGELOG.md) en de merged PRs staat. Niet langer bijgewerkt; zie alleen nog voor naslag.
+
 # PostAI — auditrapport (status 2026-12-02)
 
 ## Samenvatting

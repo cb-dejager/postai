@@ -646,6 +646,10 @@ export const messages = {
     de: "Beispielmodus: Dies ist eine Musterantwort. Ihre Datei wurde nicht von der KI analysiert.",
   },
   "gen.welcomeKicker": { nl: "Nieuw document", de: "Neues Dokument" },
+  "gen.nextResult": {
+    nl: "Volgende: resultaat controleren",
+    de: "Weiter: Ergebnis prüfen",
+  },
   "gen.welcomeTitle": { nl: "Wat wil je doen?", de: "Was möchten Sie tun?" },
   "gen.welcomeSub": {
     nl: "Kies wat je vandaag wilt maken. Je stapt daarna stap voor stap door het proces heen.",

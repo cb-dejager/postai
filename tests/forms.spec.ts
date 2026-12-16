@@ -416,6 +416,11 @@ test("dashboard form filler can start from a built-in form and send it by post",
   await expect(page.locator("#print-area")).toContainText("Schadenmeldung");
   await expect(page.locator("#print-area")).toContainText("Jan de Vries");
 
+  // Wizard navigation: back to the upload view and forward to the review again.
+  await page.getByRole("button", { name: "Terug", exact: true }).click();
+  await page.getByRole("button", { name: "Volgende: resultaat controleren", exact: true }).click();
+  await expect(page.locator("#print-area")).toContainText("Schadenmeldung");
+
   // Fill the recipient through the compact single-field address editor, then continue
   // to the paid postal checkout.
   const editRecipient = page.locator("#form-recipient-edit");
