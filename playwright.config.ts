@@ -8,6 +8,9 @@ const testAdminPassword = "playwright-validation-only";
 const testEncryptionKey = "42".repeat(32);
 const localStripeTestKey = "sk_test_postai_local_only";
 const localStripeWebhookSecret = "whsec_postai_local_only";
+// Optional local override for environments where the Playwright browser CDN is
+// unreachable: point at any compatible Chromium. Unused (and no-op) in CI.
+const localChromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 // Keep every E2E process pinned to local fixtures and synthetic credentials. No .env
 // secret can enable live billing, AI calls, or real email delivery in browser tests.
 process.env.DATABASE_URL = testDbUrl;
@@ -30,10 +33,20 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: "list",
+  // In CI also emit GitHub annotations so a failed run names the failing test
+  // in the check-run annotations, not only in the (large) raw log.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL,
     trace: "retain-on-failure",
+    ...(localChromiumExecutable
+      ? {
+          launchOptions: {
+            executablePath: localChromiumExecutable,
+            args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+          },
+        }
+      : {}),
   },
   webServer: {
     command: "npm run dev -- --hostname 0.0.0.0 --port 3000",

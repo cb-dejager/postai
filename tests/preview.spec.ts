@@ -238,8 +238,9 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await frame.locator("#auth-name").fill("Voorbeeld Klant");
     await frame.locator("#auth-email").fill(email);
     await frame.locator("#auth-password").fill(randomUUID());
+    // This CTA registers with ?shipping=registered, which is enough context to
+    // skip the welcome step and open the letter generator directly.
     await frame.getByRole("button", { name: "Account aanmaken" }).click();
-    await frame.getByRole("button", { name: /Brief versturen/ }).click();
     await expect(frame.locator("#instruction")).toBeVisible();
     await frame.getByRole("navigation").getByRole("link", { name: "Mijn gegevens" }).click();
     await expect(frame.locator("#fullName")).toHaveValue("Voorbeeld Klant");
