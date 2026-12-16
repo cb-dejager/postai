@@ -1,9 +1,9 @@
 # PostAI project status
 
-## 2026-12-16 — Existing Ollama bind restriction identified
+## 2026-12-16 — Ollama listener startup race under investigation
 
-- Operator's first apply attempt failed at listener verification. Follow-up read-only status confirmed Ollama is active and only listening on `127.0.0.1:11434`; the attempted `90-postai-netbird.conf` was removed. Existing systemd drop-ins include `90-postai-vpn.conf` and a later `bind-localhost.conf`, with effective `OLLAMA_HOST=127.0.0.1:11434`. No public bind remains.
-- Revised helper now uses `zz-postai-netbird.conf`, checks it is last-loaded and systemd's effective `OLLAMA_HOST` matches the approved NetBird address before it restarts Ollama. This version is code-only and has not been run on one-cb. A policy-approved private bind is still pending.
+- Existing systemd drop-ins include `90-postai-vpn.conf` and a later `bind-localhost.conf`; the earlier `90-` helper was correctly overridden. The revised `zz-` helper passed its effective-environment checks, and operator journal output confirms Ollama logged a bind to the private NetBird address before the helper rolled back. Current state after rollback is healthy, loopback-only, with no `zz-postai-netbird.conf` present.
+- Likely cause is an immediate listener check racing Ollama startup. Updated code polls up to 20 seconds for the exact private listener, reports observed socket output on timeout, and still rolls back on unexpected/wildcard binds. This polling revision is code-only and has not been run on one-cb.
 
 ## 2026-12-16 — one-cb Ollama route preparation (no host changes)
 

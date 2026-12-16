@@ -29,7 +29,9 @@ firewall rules, PostAI/Dokploy, other services, installed models, or model
 selection. It refuses to overwrite an existing same-name drop-in, verifies
 that its zz-prefixed override is the last-loaded unit drop-in and that the
 effective OLLAMA_HOST is the intended private address, and requires Ollama to
-be idle before restart. It overrides only OLLAMA_HOST; earlier administrator
+be idle before restart. After restarting, it polls up to 20 seconds for the
+private listener to become ready, printing the observed listener if it times
+out. It overrides only OLLAMA_HOST; earlier administrator
 drop-ins remain untouched. No model is loaded or inference run.
 
 Rollback: remove only /etc/systemd/system/ollama.service.d/zz-postai-netbird.conf,
@@ -55,7 +57,7 @@ host_short="$(hostname -s 2>/dev/null || hostname)"
 printf 'host=%s\n' "$host_short"
 [[ "${host_short,,}" == "$EXPECTED_HOST" ]] || fail "Run only on '$EXPECTED_HOST'; no service or network checks were made."
 
-for cmd in ip ss systemctl curl ollama; do
+for cmd in ip ss systemctl curl ollama sleep; do
   command -v "$cmd" >/dev/null 2>&1 || fail "Required command '$cmd' is missing; no changes made."
 done
 
@@ -160,15 +162,32 @@ if ! systemctl restart ollama.service; then
   fail "Ollama restart failed; the new drop-in was removed and the previous service config restored where possible."
 fi
 
-verify_listener="$(ss -H -ltn "sport = :$OLLAMA_PORT" 2>/dev/null || true)"
-if ! awk -v expected="${EXPECTED_NETBIRD_IP}:11434" '
-  $4 == expected {found=1}
-  $4 != "127.0.0.1:11434" && $4 != "[::1]:11434" && $4 != expected {bad=1}
-  END { if (!found || bad) exit 1; exit 0 }
-' <<<"$verify_listener" \
-  || grep -Eq '(^|[[:space:]])(0\.0\.0\.0|\*|\[::\]):11434([[:space:]]|$)' <<<"$verify_listener"; then
+verify_listener=""
+listener_state="waiting"
+for attempt in {1..20}; do
+  verify_listener="$(ss -H -ltn "sport = :$OLLAMA_PORT" 2>/dev/null || true)"
+  listener_state="$(awk -v expected="${EXPECTED_NETBIRD_IP}:11434" '
+    $4 == expected {found=1; next}
+    $4 == "127.0.0.1:11434" || $4 == "[::1]:11434" || NF == 0 {next}
+    {bad=1}
+    END {
+      if (bad) print "unexpected"
+      else if (found) print "ready"
+      else print "waiting"
+    }
+  ' <<<"$verify_listener")"
+  [[ "$listener_state" == "ready" || "$listener_state" == "unexpected" ]] && break
+  sleep 1
+done
+if [[ "$listener_state" != "ready" ]]; then
+  printf 'listener_verification=%s\n' "$listener_state" >&2
+  if [[ -n "$verify_listener" ]]; then
+    printf '%s\n' "$verify_listener" >&2
+  else
+    echo 'listener_output=empty' >&2
+  fi
   rollback_dropin
-  fail "Listener verification failed or wildcard binding detected; attempted rollback. Inspect ollama.service before continuing."
+  fail "Expected private listener did not become ready within 20 seconds, or an unexpected address appeared; attempted rollback."
 fi
 if ! curl --silent --show-error --fail --connect-timeout 2 --max-time 5 "http://${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}/api/version" >/dev/null; then
   rollback_dropin
