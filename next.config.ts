@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       "./node_modules/tesseract.js/**/*",
       "./node_modules/tesseract.js-core/**/*",
       "./node_modules/wasm-feature-detect/**/*",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs", // PDF.js loads this dynamically in Node.
       "./node_modules/@tesseract.js-data/nld/4.0.0_best_int/*.traineddata.gz",
       "./node_modules/@tesseract.js-data/deu/4.0.0_best_int/*.traineddata.gz",
     ],
