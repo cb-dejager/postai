@@ -39,10 +39,13 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
+    // Pre-acknowledge the shared cookie notice for every test context so the
+    // fixed bottom banner can never intercept clicks (the dedicated cookie
+    // test clears it explicitly). Applies in CI and locally alike.
+    storageState: "tests/fixtures/storage-state.json",
     ...(localChromiumExecutable
       ? {
-          storageState: "tests/fixtures/storage-state.json",
-    launchOptions: {
+          launchOptions: {
             executablePath: localChromiumExecutable,
             args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
           },
