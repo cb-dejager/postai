@@ -112,15 +112,26 @@ async function pdfFrom(response, label) {
   return result;
 }
 async function main() {
-  const { createCanvas } = await import("@napi-rs/canvas");
+  const { createCanvas, GlobalFonts } = await import("@napi-rs/canvas");
+  const { readdir } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const mediaDirectory = join(process.cwd(), ".next/static/media");
+  const bundledFont = (await readdir(mediaDirectory)).find((file) =>
+    file.startsWith("manrope-latin-wght-normal.") && file.endsWith(".woff2"),
+  );
+  if (!bundledFont) throw new Error("bundled Manrope font is missing; cannot create readable synthetic OCR input");
+  if (!GlobalFonts.registerFromPath(join(mediaDirectory, bundledFont), "PostAI OCR Smoke")) {
+    throw new Error("could not register bundled Manrope font for synthetic OCR input");
+  }
+
   const canvas = createCanvas(1800, 520);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000";
-  ctx.font = "bold 58px sans-serif";
+  ctx.font = 'bold 58px "PostAI OCR Smoke"';
   ctx.fillText("Reageer uiterlijk op 15 mei 2027.", 65, 190);
-  ctx.fillText("Antwort bis spätestens 15. Mai 2027.", 65, 350);
+  ctx.fillText("Antwort bis 15. Mai 2027.", 65, 350);
   const png = canvas.toBuffer("image/png");
 
   const imageForm = new FormData();
@@ -166,7 +177,9 @@ async function main() {
     ["German date", /\b15\.?\s+Mai\s+2027\b/i],
   ];
   const missing = checks.filter(([, pattern]) => !pattern.test(text)).map(([label]) => label);
-  if (missing.length) throw new Error(`OCR did not recognize: ${missing.join(", ")}`);
+  if (missing.length) {
+    throw new Error(`OCR did not recognize: ${missing.join(", ")}; extracted text=${JSON.stringify(text)}`);
+  }
   console.log("PASS: synthetic Dutch and German text survived conversion and Stirling OCR.");
   console.log(`PASS: one-page searchable PDF returned (${ocrPdf.length} bytes); no AI provider was called.`);
 }
