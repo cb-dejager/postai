@@ -205,6 +205,7 @@ test("regular login uses the cookie and all main mobile views fit", async ({ pag
 test("multipage print, live A4 preview and jsPDF have the same page count", async ({ page }) => {
   await page.goto("/login?next=/generator");
   await page.getByRole("button", { name: "Probeer de demo" }).click();
+  await page.getByRole("button", { name: /Brief versturen/ }).click();
   await page.getByRole("button", { name: "Fictief Duits voorbeeld" }).click();
   await page.getByRole("button", { name: "Analyseer met AI" }).click();
   await page.locator("#body").fill(Array.from({ length: 95 }, (_, i) => `Testregel ${i + 1}`).join("\n"));
@@ -237,6 +238,8 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await frame.locator("#auth-name").fill("Voorbeeld Klant");
     await frame.locator("#auth-email").fill(email);
     await frame.locator("#auth-password").fill(randomUUID());
+    // This CTA registers with ?shipping=registered, which is enough context to
+    // skip the welcome step and open the letter generator directly.
     await frame.getByRole("button", { name: "Account aanmaken" }).click();
     await expect(frame.locator("#instruction")).toBeVisible();
     await frame.getByRole("navigation").getByRole("link", { name: "Mijn gegevens" }).click();
@@ -247,11 +250,13 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await frame.locator("#city").fill("Maastricht");
     await frame.getByRole("button", { name: "Opslaan", exact: true }).click();
     await expect(frame.getByText(/Browseropslag is geblokkeerd/)).toBeVisible();
+    // setMode replaces the URL, so history.back() returns to /generator?mode=letter
+    // (letter mode) rather than the welcome step.
     await frame.locator("body").evaluate(() => window.history.back());
     await expect(frame.locator("#instruction")).toBeVisible();
     await frame.getByRole("button", { name: "Fictief Nederlands voorbeeld" }).click();
     await frame.getByRole("button", { name: "Analyseer met AI" }).click();
-    await expect(frame.locator("#recipientName")).toHaveValue("PostAI Voorbeeldloket");
+    await expect(frame.locator("#recipient-display")).toContainText("PostAI Voorbeeldloket");
     await expect(frame.locator("#print-area")).toContainText("Voorbeeld Klant");
     await expect(frame.locator("blockquote")).toContainText("vóór 15 januari 2027");
     await frame.getByRole("button", { name: "In agenda zetten" }).click();

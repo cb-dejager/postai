@@ -141,7 +141,7 @@ export function LettersList() {
             <Button variant="outline" loading={creatingBlank} onClick={createBlank} icon={<FilePlus2 className="h-4 w-4" aria-hidden="true" />}>
               {t("letters.newBlank")}
             </Button>
-            <LinkButton href="/generator" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+            <LinkButton href="/generator?mode=letter" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
               {t("nav.generator")}
             </LinkButton>
           </>
@@ -200,7 +200,7 @@ export function LettersList() {
               icon={FileText}
               title={t("letters.empty")}
               description={t("letters.emptyText")}
-              action={<LinkButton href="/generator" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>{t("nav.generator")}</LinkButton>}
+              action={<LinkButton href="/generator?mode=letter" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>{t("nav.generator")}</LinkButton>}
             />
           </div>
         ) : filtered.length === 0 ? (

@@ -416,12 +416,16 @@ test("dashboard form filler can start from a built-in form and send it by post",
   await expect(page.locator("#print-area")).toContainText("Schadenmeldung");
   await expect(page.locator("#print-area")).toContainText("Jan de Vries");
 
-  // Fill the recipient, then continue to the paid postal checkout.
-  const recipient = page.locator("#form-rcp-name");
-  if (await recipient.count()) {
-    await recipient.fill("HUK-Coburg Versicherung");
-    await page.locator("#form-rcp-l1").fill("Bahnhofstraße 1");
-    await page.locator("#form-rcp-l2").fill("52064 Aachen");
+  // Fill the recipient through the compact single-field address editor, then continue
+  // to the paid postal checkout.
+  const editRecipient = page.locator("#form-recipient-edit");
+  if (await editRecipient.count()) {
+    await editRecipient.click();
+    await page
+      .locator("#form-recipient-input")
+      .fill("HUK-Coburg Versicherung\nBahnhofstraße 1\n52064 Aachen");
+    await page.locator("#form-recipient-save").click();
+    await expect(page.locator("#form-recipient-display")).toContainText("52064 Aachen");
   }
   await page.getByRole("button", { name: "Per post versturen" }).click();
   await expect(page).toHaveURL(/\/checkout/);

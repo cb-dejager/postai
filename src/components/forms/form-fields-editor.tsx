@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { Button, Field, IconButton, Input } from "@/components/ui";
+import { detectFieldIssues } from "@/lib/letters/field-guard";
 
 export interface EditableFormField {
   id: string;
@@ -34,6 +35,14 @@ export function FormFieldsEditor({
     onChange([...fields, { id: `field-${Date.now()}`, label: "", value: "" }]);
   }
 
+  // Rows whose value is exactly a field label are the label/value mismatch bug —
+  // flag them loudly so the wrong pairing can never be printed or sent silently.
+  const suspicious = new Set(
+    detectFieldIssues(fields)
+      .filter((issue) => issue.kind !== "empty_label")
+      .map((issue) => fields[issue.index]?.id),
+  );
+
   return (
     <div className="space-y-3">
       {fields.length === 0 ? (
@@ -52,7 +61,11 @@ export function FormFieldsEditor({
               onChange={(event) => update(field.id, { label: event.target.value })}
             />
           </Field>
-          <Field label={t("form.fieldValue")} htmlFor={`value-${field.id}`}>
+          <Field
+            label={t("form.fieldValue")}
+            htmlFor={`value-${field.id}`}
+            error={suspicious.has(field.id) ? t("form.suspiciousValue") : null}
+          >
             <Input
               id={`value-${field.id}`}
               value={field.value}

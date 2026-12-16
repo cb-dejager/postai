@@ -161,7 +161,7 @@ export function CheckoutView({
                 <EmptyState
                   icon={FileText}
                   title={t("checkout.noLetters")}
-                  action={<LinkButton href="/generator" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>{t("checkout.noLetterCta")}</LinkButton>}
+                  action={<LinkButton href="/generator?mode=letter" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>{t("checkout.noLetterCta")}</LinkButton>}
                 />
               ) : (
                 <div role="radiogroup" aria-label={t("checkout.selectLetter")} className="grid grid-cols-1 gap-3">

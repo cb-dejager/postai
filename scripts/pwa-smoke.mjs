@@ -52,8 +52,9 @@ try {
   });
   assert.ok(cacheSnapshot.some((entry) => entry.path.startsWith("/_next/static/")), "fingerprinted app assets should be cached");
   assert.ok(cacheSnapshot.some((entry) => entry.path === "/offline.html"), "offline fallback should be precached");
+  assert.ok(cacheSnapshot.some((entry) => entry.path === "/logo/collabrains-logo.png"), "offline page logo should be precached");
   assert.ok(cacheSnapshot.some((entry) => entry.path.startsWith("/images/")), "public site images should be cached after the controlled reload");
-  assert.ok(cacheSnapshot.every((entry) => entry.path === "/offline.html" || entry.path.startsWith("/_next/static/") || entry.path.startsWith("/logo/icons/") || entry.path.startsWith("/images/")), "only static public assets may be cached");
+  assert.ok(cacheSnapshot.every((entry) => entry.path === "/offline.html" || entry.path.startsWith("/_next/static/") || entry.path.startsWith("/logo/") || entry.path.startsWith("/images/")), "only static public assets may be cached");
 
   await context.setOffline(true);
   await page.waitForFunction(() => document.body.innerText.includes("Je bent offline") || document.body.innerText.includes("Sie sind offline"), { timeout: 5_000 });

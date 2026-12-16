@@ -2,6 +2,7 @@ import { z } from "zod";
 import { readDeadlinePhrase } from "@/lib/agenda/source";
 import { validDay } from "@/lib/agenda/dates";
 import { reminderChoices } from "@/lib/agenda/types";
+import { repairFields } from "@/lib/letters/field-guard";
 
 /** Shared zod schemas for API input validation (server) and form checks (client). */
 
@@ -42,7 +43,12 @@ export const formFieldSchema = z.object({
   fontSize: z.number().min(6).max(24).optional(),
 });
 
-export const formFieldsSchema = z.array(formFieldSchema).max(60);
+// Guard rail: a value that is exactly another field's label (or its own) is the
+// signature of a label/value mismatch and is cleared before anything is stored.
+export const formFieldsSchema = z
+  .array(formFieldSchema)
+  .max(60)
+  .transform((fields) => repairFields(fields));
 
 export const emailOrEmptySchema = z.union([z.string().trim().email().max(255), z.literal("")]);
 

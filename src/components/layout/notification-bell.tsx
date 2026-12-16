@@ -16,6 +16,27 @@ export function NotificationBell({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const container = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; right: number; width: number } | null>(null);
+
+  /** Anchor the panel under the bell and clamp it inside the viewport, so narrow
+   * phone screens never clip the panel at the left edge. */
+  const measurePanel = useCallback(() => {
+    const anchor = buttonRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const viewport = window.innerWidth;
+    const width = Math.min(336, viewport - 32);
+    const right = Math.min(Math.max(16, viewport - rect.right), Math.max(16, viewport - width - 16));
+    setPanelPos({ top: rect.bottom + 8, right, width });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    measurePanel();
+    window.addEventListener("resize", measurePanel);
+    return () => window.removeEventListener("resize", measurePanel);
+  }, [open, measurePanel]);
 
   const load = useCallback(async () => {
     try {
@@ -91,6 +112,7 @@ export function NotificationBell({ className = "" }: { className?: string }) {
   return (
     <div ref={container} className={`relative ${className}`}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => {
           setOpen((value) => !value);
@@ -109,8 +131,11 @@ export function NotificationBell({ className = "" }: { className?: string }) {
         ) : null}
       </button>
 
-      {open ? (
-        <div className="animate-toast-in absolute top-full right-0 z-50 mt-2 w-[21rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[1.25rem] border border-line bg-white shadow-[0_26px_70px_-24px_#16151a57]">
+      {open && panelPos ? (
+        <div
+          style={{ position: "fixed", top: panelPos.top, right: panelPos.right, width: panelPos.width }}
+          className="animate-toast-in z-50 overflow-hidden rounded-[1.25rem] border border-line bg-white shadow-[0_26px_70px_-24px_#16151a57]"
+        >
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <p className="text-sm font-semibold text-ink">
               {t("notif.title")}

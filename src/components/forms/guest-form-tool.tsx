@@ -20,6 +20,7 @@ import { useI18n } from "@/i18n/provider";
 import type { MessageKey } from "@/i18n/messages";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, Field, Input, Select } from "@/components/ui";
+import { RecipientAddress } from "@/components/ui/recipient-address";
 import { FormA4Preview } from "@/components/forms/form-a4-preview";
 import { CountryFlag } from "@/components/ui/flags";
 import { FormFieldsEditor, type EditableFormField } from "@/components/forms/form-fields-editor";
@@ -342,15 +343,13 @@ export function GuestFormTool() {
             <Card className="space-y-4 p-5">
               <h2 className="text-base font-semibold text-ink">{t("form.recipientTitle")}</h2>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={t("field.recipientName")} htmlFor="guest-rcp-name" className="sm:col-span-2">
-                  <Input id="guest-rcp-name" value={recipient.name} maxLength={200} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })} />
-                </Field>
-                <Field label={t("field.recipientLine1")} htmlFor="guest-rcp-l1">
-                  <Input id="guest-rcp-l1" value={recipient.line1} maxLength={200} onChange={(e) => setRecipient({ ...recipient, line1: e.target.value })} />
-                </Field>
-                <Field label={t("field.recipientLine2")} htmlFor="guest-rcp-l2">
-                  <Input id="guest-rcp-l2" value={recipient.line2} maxLength={200} onChange={(e) => setRecipient({ ...recipient, line2: e.target.value })} />
-                </Field>
+                <RecipientAddress
+                  idPrefix="guest-recipient"
+                  className="sm:col-span-2"
+                  label={t("field.recipientAddress")}
+                  value={{ name: recipient.name, line1: recipient.line1, line2: recipient.line2 }}
+                  onChange={(next) => setRecipient({ ...recipient, name: next.name, line1: next.line1, line2: next.line2 })}
+                />
                 <Field label={t("mail.to")} htmlFor="guest-rcp-email" className="sm:col-span-2">
                   <Input id="guest-rcp-email" type="email" value={recipient.email} maxLength={255} onChange={(e) => setRecipient({ ...recipient, email: e.target.value })} placeholder="vermieter@beispiel.de" />
                 </Field>

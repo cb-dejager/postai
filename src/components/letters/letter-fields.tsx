@@ -3,6 +3,7 @@
 import type { ChangeEvent } from "react";
 import { useI18n } from "@/i18n/provider";
 import { Field, Input, Textarea } from "@/components/ui";
+import { RecipientAddress } from "@/components/ui/recipient-address";
 import type { LetterContent } from "@/lib/types";
 import { BODY_SOFT_LIMIT_CHARS } from "@/lib/letters/layout";
 
@@ -28,15 +29,16 @@ export function LetterFields({
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("field.recipientName")} htmlFor="recipientName" className="sm:col-span-2">
-          <Input id="recipientName" value={value.recipientName} onChange={set("recipientName")} disabled={disabled} />
-        </Field>
-        <Field label={t("field.recipientLine1")} htmlFor="recipientLine1">
-          <Input id="recipientLine1" value={value.recipientLine1} onChange={set("recipientLine1")} disabled={disabled} />
-        </Field>
-        <Field label={t("field.recipientLine2")} htmlFor="recipientLine2">
-          <Input id="recipientLine2" value={value.recipientLine2} onChange={set("recipientLine2")} disabled={disabled} />
-        </Field>
+        <RecipientAddress
+          idPrefix="recipient"
+          className="sm:col-span-2"
+          label={t("field.recipientAddress")}
+          value={{ name: value.recipientName, line1: value.recipientLine1, line2: value.recipientLine2 }}
+          onChange={(next) =>
+            onChange({ ...value, recipientName: next.name, recipientLine1: next.line1, recipientLine2: next.line2 })
+          }
+          disabled={disabled}
+        />
         <Field label={t("field.reference")} htmlFor="reference" className="sm:col-span-2">
           <Input id="reference" value={value.reference} onChange={set("reference")} disabled={disabled} />
         </Field>
