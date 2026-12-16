@@ -5,9 +5,12 @@
  * credential endpoints against abuse. Per-process by design; for a multi-instance
  * deployment swap the Map for Redis behind the same signature.
  *
- * Note on `clientIp`: the first `x-forwarded-for` hop is used, which a client can
- * influence when a proxy appends instead of overwriting. The limiter is therefore
- * best-effort hardening, not a security boundary on its own.
+ * Note on `clientIp`: the **rightmost** `x-forwarded-for` hop is used — the entry
+ * added by the single trusted proxy in front of the app (Traefik/appending
+ * proxies put the real client last; anything further left is client-supplied and
+ * forgeable). Deployments with a proxy *chain* must ensure the rightmost entry is
+ * still the real client. The limiter is best-effort hardening, not a security
+ * boundary on its own.
  */
 
 import { NextResponse } from "next/server";
@@ -83,8 +86,13 @@ export function resetRateLimit(key: string): void {
 
 /** Best-effort client IP for anonymous endpoints (works behind the preview proxy). */
 export function clientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || req.headers.get("x-real-ip")?.trim() || "unknown";
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 /** Coarse fingerprint so a single browser cannot dodge the per-IP limit too easily. */

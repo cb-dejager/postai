@@ -151,8 +151,13 @@ src/
   `POST /api/public/send-email` schrijven niet naar de database; ze gebruiken geen account en
   bewaren de upload niet. De AI-route draait voor gasten altijd in voorbeeldmodus.
 - **Misbruikbeveiliging:** `src/lib/rate-limit.ts` begrenst per bezoeker (IP + user-agent)
-  op 5 AI-analyses en 5 e-mails per uur. Ingelogde gebruikers hebben een eigen, hogere limiet
-  (10 e-mails per uur).
+  op 5 AI-analyses en 5 e-mailpogingen per uur, plus **1 gratis proefmail per bezoeker per
+  24 uur** (`FREE_EMAILS_PER_GUEST`, alleen geslaagde verzendingen tellen; bij een
+  bezelfout wordt de proefmail teruggegeven). Daarnaast geldt een proces-brede vangnetlimiet
+  van 60 gast-e-mails per uur, zodat spoofed `X-Forwarded-For`-adressen het totaal niet
+  onbeperkt kunnen maken. Ingelogde gebruikers hebben een eigen limiet van 20 e-mails per
+  uur en 40 AI-analyses per uur. Mislukte inlogpogingen zijn beperkt tot 10 per 15 minuten
+  per IP (en e-mailadres voor klantaccounts); geslaagde logins tellen niet mee.
 - **Formulieren-bibliotheek:** naast een foto kan iedereen direct een herkenbaar formulier kiezen
   (Mieterselbstauskunft, Kfz-Schadenmeldung, SEPA-Lastschriftmandat, Huurdersverklaring).
   Deze worden deterministisch voorgevuld uit de eigen gegevens

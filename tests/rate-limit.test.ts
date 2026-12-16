@@ -83,11 +83,18 @@ describe("in-memory sliding-window rate limiter", () => {
 });
 
 describe("client fingerprints for anonymous endpoints", () => {
-  it("prefers the forwarded-for hop, then x-real-ip, then a fallback", () => {
-    const forwarded = new Request("http://localhost/api", {
-      headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1", "x-real-ip": "10.0.0.1" },
+  it("uses the rightmost forwarded-for hop (added by the trusted proxy), not a forgeable one", () => {
+    // An attacker may prepend any value; the proxy appends the real client last.
+    const appended = new Request("http://localhost/api", {
+      headers: { "x-forwarded-for": "66.102.0.99, 203.0.113.7" },
     });
-    assert.equal(clientIp(forwarded), "203.0.113.7");
+    assert.equal(clientIp(appended), "203.0.113.7");
+
+    // A proxy that overwrites X-Forwarded-For yields a single, correct hop.
+    const overwritten = new Request("http://localhost/api", {
+      headers: { "x-forwarded-for": "203.0.113.7" },
+    });
+    assert.equal(clientIp(overwritten), "203.0.113.7");
 
     const realIp = new Request("http://localhost/api", { headers: { "x-real-ip": "198.51.100.4" } });
     assert.equal(clientIp(realIp), "198.51.100.4");

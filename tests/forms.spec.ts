@@ -313,19 +313,41 @@ test("public free email: rejects bad input and stays in demo mode", async ({ req
   });
   expect(notPdf.status()).toBe(422);
 
+  const payload = {
+    to: "vermieter@beispiel.de",
+    subject: "Mieterselbstauskunft",
+    text: "Anbei",
+    pdfBase64: Buffer.from(`%PDF-1.4\n${"0".repeat(160)}`).toString("base64"),
+    filename: "formulier.pdf",
+    senderName: "Jan de Vries",
+  };
+
   const ok = await request.post("/api/public/send-email", {
     headers,
-    data: {
-      to: "vermieter@beispiel.de",
-      subject: "Mieterselbstauskunft",
-      text: "Anbei",
-      pdfBase64: Buffer.from(`%PDF-1.4\n${"0".repeat(160)}`).toString("base64"),
-      filename: "formulier.pdf",
-      senderName: "Jan de Vries",
-    },
+    data: payload,
   });
   expect(ok.status()).toBe(200);
   expect((await ok.json()).demo).toBe(true);
+
+  // The single free trial e-mail per visitor is now used up: the second send is
+  // refused with the guest quota payload instead of going out.
+  const second = await request.post("/api/public/send-email", {
+    headers,
+    data: payload,
+  });
+  expect(second.status()).toBe(402);
+  const quotaBody = await second.json();
+  expect(quotaBody.error).toBe("guest_email_quota_exceeded");
+  expect(quotaBody.quotaExceeded).toBe(true);
+  expect(quotaBody.freeEmailsMax).toBe(1);
+
+  // The quota is per visitor: another visitor still gets their free trial e-mail.
+  const otherVisitor = await request.post("/api/public/send-email", {
+    headers: { "user-agent": `PostAI-Guest-Mail-${randomUUID()}` },
+    data: payload,
+  });
+  expect(otherVisitor.status()).toBe(200);
+  expect((await otherVisitor.json()).demo).toBe(true);
 });
 
 test("public /gratis page works fully without signing in", async ({ page }) => {
