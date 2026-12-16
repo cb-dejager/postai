@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createWorker } from "tesseract.js";
 import { z } from "zod";
@@ -90,6 +91,13 @@ async function withInferenceLock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+type PdfJsLegacy = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+
+function configurePdfJsWorker(pdfjs: PdfJsLegacy): void {
+  const workerPath = packageRequire.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(workerPath).href;
+}
+
 async function renderDocumentImages(document: {
   buffer: Buffer;
   mimeType: string;
@@ -97,6 +105,7 @@ async function renderDocumentImages(document: {
   try {
     if (document.mimeType === "application/pdf") {
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      configurePdfJsWorker(pdfjs);
       const task = pdfjs.getDocument({
         data: new Uint8Array(document.buffer),
         useSystemFonts: true,
@@ -232,6 +241,7 @@ async function inspectStirlingPdf(buffer: Buffer, maxPages: number): Promise<str
   let task: ReturnType<typeof import("pdfjs-dist/legacy/build/pdf.mjs").getDocument> | undefined;
   try {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    configurePdfJsWorker(pdfjs);
     task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true });
     const pdf = await task.promise;
     if (!pdf.numPages || pdf.numPages > maxPages) {

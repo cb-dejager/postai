@@ -142,6 +142,12 @@ async function main() {
   }), "OCR");
 
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const { createRequire } = await import("node:module");
+  const { pathToFileURL } = await import("node:url");
+  const appRequire = createRequire(`${process.cwd()}/package.json`);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(
+    appRequire.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs"),
+  ).href;
   const task = pdfjs.getDocument({ data: new Uint8Array(ocrPdf), useSystemFonts: true });
   const doc = await task.promise;
   let text = "";
