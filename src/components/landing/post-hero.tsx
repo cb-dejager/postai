@@ -133,6 +133,10 @@ export function PostHero({ startUrl }: { startUrl: string }) {
                 <CircleCheck aria-hidden />
                 {t("landing.noSubscription")}
               </span>
+              <span>
+                <CircleCheck aria-hidden />
+                {t("landing.freeToTry")}
+              </span>
             </div>
           </div>
           <button
