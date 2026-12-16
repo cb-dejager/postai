@@ -208,6 +208,12 @@ test("multipage print, live A4 preview and jsPDF have the same page count", asyn
   await page.getByRole("button", { name: /Brief versturen/ }).click();
   await page.getByRole("button", { name: "Fictief Duits voorbeeld" }).click();
   await page.getByRole("button", { name: "Analyseer met AI" }).click();
+  // Wizard navigation: step back to the compose view and forward again without
+  // losing the analyzed result.
+  await page.getByRole("button", { name: "Terug", exact: true }).click();
+  await expect(page.locator("#instruction")).toBeVisible();
+  await page.getByRole("button", { name: "Volgende: resultaat controleren", exact: true }).click();
+  await expect(page.locator("#body")).toBeVisible();
   await page.locator("#body").fill(Array.from({ length: 95 }, (_, i) => `Testregel ${i + 1}`).join("\n"));
   await expect(page.getByText("Pagina 1 van 3")).toBeVisible();
   await page.getByRole("button", { name: "Volgende pagina" }).click();

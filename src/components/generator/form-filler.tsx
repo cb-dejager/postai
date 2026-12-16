@@ -13,14 +13,17 @@ import {
   Pencil,
   Printer,
   Save,
+  ScanLine,
   Send,
   ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
+import { WizardNav, WizardSteps } from "./wizard-nav";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, Field, Input, Kicker, Select, Textarea } from "@/components/ui";
 import { RecipientAddress } from "@/components/ui/recipient-address";
@@ -371,6 +374,20 @@ export function FormFiller({
     setStep("upload");
   }
 
+  const stepIndex = step === "upload" ? 0 : step === "analyzing" ? 1 : 2;
+  const wizardSteps = [
+    { label: t("gen.stepUpload"), icon: Upload },
+    { label: t("gen.stepAnalyze"), icon: Wand2 },
+    { label: t("gen.stepReview"), icon: ScanLine },
+  ];
+  // An analyzed form may be revisited without re-running the analysis.
+  const hasResult = fields.length > 0 || Boolean(formTitle.trim());
+  function jumpTo(index: number) {
+    if (step === "analyzing") return;
+    if (index === 0) setStep("upload");
+    else if (index === wizardSteps.length - 1 && hasResult) setStep("review");
+  }
+
   return (
     <div className="space-y-8">
       <div>
@@ -379,7 +396,10 @@ export function FormFiller({
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">{t("form.subtitle")}</p>
       </div>
 
+      <WizardSteps steps={wizardSteps} currentIndex={stepIndex} onSelect={jumpTo} />
+
       {step === "upload" || step === "analyzing" ? (
+        <>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <Card className="min-w-0 p-5 sm:p-6 lg:col-span-3">
             {step === "analyzing" ? (
@@ -579,6 +599,15 @@ export function FormFiller({
             </Card>
           </div>
         </div>
+        {step === "upload" ? (
+          <WizardNav
+            onBack={() => router.replace("/generator")}
+            onNext={hasResult ? () => setStep("review") : undefined}
+            nextLabel={t("gen.nextResult")}
+            nextHidden={!hasResult}
+          />
+        ) : null}
+        </>
       ) : (
         <div className="space-y-6">
           {demo ? (
@@ -675,6 +704,7 @@ export function FormFiller({
               <p className="mt-3 text-xs text-slate-500">{t("admin.printHint")}</p>
             </div>
           </div>
+          <WizardNav onBack={() => setStep("upload")} nextHidden nextLabel={t("gen.nextResult")} />
         </div>
       )}
 

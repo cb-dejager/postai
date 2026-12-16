@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
+import { WizardNav, WizardSteps } from "./wizard-nav";
 import type { MessageKey } from "@/i18n/messages";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, Field, Kicker, Select, Textarea } from "@/components/ui";
@@ -344,6 +345,13 @@ export function LetterGenerator({
     { label: t("gen.stepAnalyze"), icon: Wand2 },
     { label: t("gen.stepReview"), icon: ScanLine },
   ];
+  // An analyzed letter may be revisited without re-running the analysis.
+  const hasResult = Boolean(content.body.trim() || content.subject.trim() || savedId);
+  function jumpTo(index: number) {
+    if (step === "analyzing") return;
+    if (index === 0) setStep("upload");
+    else if (index === wizardSteps.length - 1 && hasResult) setStep("review");
+  }
   const templatesHref = letterLink("/sjablonen");
 
   return (
@@ -355,39 +363,11 @@ export function LetterGenerator({
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">{t("gen.subtitle")}</p>
         </div>
 
-        <ol className="grid grid-cols-3 gap-2 sm:gap-3" aria-label={t("common.steps")}>
-          {wizardSteps.map((item, index) => {
-            const done = index < stepIndex;
-            const active = index === stepIndex;
-            const Icon = item.icon;
-            return (
-              <li
-                key={item.label}
-                className={`flex items-center gap-2.5 rounded-full border px-3 py-2 text-sm font-semibold transition max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:rounded-2xl max-sm:px-1 max-sm:text-[11px] ${
-                  active
-                    ? "border-[#6f42ec3d] bg-[#f5f3ff] text-accent-deep"
-                    : done
-                      ? "border-[#1d7a5730] bg-mint text-mint-deep"
-                      : "border-line bg-white text-mute"
-                }`}
-                aria-current={active ? "step" : undefined}
-              >
-                <span
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
-                    done ? "bg-mint-deep text-white" : active ? "bg-accent text-white" : "bg-canvas text-mute"
-                  }`}
-                >
-                  {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
-                </span>
-                <span className="sm:hidden">{index === 2 ? t("gen.reviewShort") : item.label}</span>
-                <span className="hidden truncate sm:inline">{item.label}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <WizardSteps steps={wizardSteps} currentIndex={stepIndex} onSelect={jumpTo} />
       </div>
 
       {step === "upload" || step === "analyzing" ? (
+        <>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <Card className="min-w-0 p-5 sm:p-6 lg:col-span-3">
             {step === "analyzing" ? (
@@ -607,6 +587,15 @@ export function LetterGenerator({
             </Card>
           </div>
         </div>
+        {step === "upload" ? (
+          <WizardNav
+            onBack={() => router.replace("/generator")}
+            onNext={hasResult ? () => setStep("review") : undefined}
+            nextLabel={t("gen.nextResult")}
+            nextHidden={!hasResult}
+          />
+        ) : null}
+        </>
       ) : (
         <div className="space-y-6">
           {demo ? (
@@ -741,6 +730,7 @@ export function LetterGenerator({
               <p className="mt-3 text-xs text-slate-500">{t("admin.printHint")}</p>
             </div>
           </div>
+          <WizardNav onBack={() => setStep("upload")} nextHidden nextLabel={t("gen.nextResult")} />
         </div>
       )}
     </div>
