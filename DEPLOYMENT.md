@@ -1,6 +1,6 @@
 # PostAI production deployment: cbhq002
 
-**Status (2026-12-15): not verified as deployed on cbhq002; no Ollama or model has been installed or downloaded by this work.** This document describes the code-backed target and the gated release procedure. It must not be treated as a report that the host, DNS, TLS, NetBird, Dockploy project, or backup has been verified.
+**Status (2026-12-15): not verified as deployed on cbhq002; no Ollama or model has been installed or downloaded by this work. Stirling-PDF integration in this branch is code/configuration only: no Stirling image has been built, and no service has been started or tested against production.** This document describes the code-backed target and the gated release procedure. It must not be treated as a report that the host, DNS, TLS, NetBird, Dockploy project, or backup has been verified.
 
 ## Code review and actual AI requirements
 
@@ -17,7 +17,9 @@
 
 - Compose project is named `postai` unless the deployment controller explicitly overrides it. The live project name must be discovered before any command is run; never create a competing project by guessing a Dokploy-generated name.
 - `db`: PostAI-only PostgreSQL with persistent `postai_pgdata`, healthcheck, and only the private `postai-internal` network.
-- `web`: PostAI app, DB-backed healthcheck, private DB/Ollama access on `postai-internal`, and external `dokploy-network` only for the existing Dokploy/Traefik ingress.
+- `web`: PostAI app, DB-backed healthcheck, private DB/Ollama access on `postai-internal`, private Stirling access on `stirling-private`, and external `dokploy-network` only for the existing Dokploy/Traefik ingress.
+- `stirling-pdf`: enabled by default, pinned to Stirling-PDF `v3.6.1` with a custom build adding the Dutch Tesseract package. It uses `restart: unless-stopped`, and web waits for its healthcheck. No host port is published; only `web` and Stirling share the isolated, egress-disabled `stirling-private` network. There are no persistent document volumes; its scratch directory is a 512 MiB tmpfs. Initial ceilings are 1 CPU, 2 GiB memory and 256 PIDs; these are provisional and require host-specific capacity validation. Login is disabled only because the API is not exposed beyond that private network. The runtime settings disable analytics/metrics and cap multipart uploads at 10 MiB.
+- Document preparation is shared across letter generation and both signed-in/public form flows: PDFs are OCR-prepared, images are first converted to PDF, and the searchable PDF is passed to the selected AI provider. Local Ollama still receives extracted text only. PostAI's bundled OCR path remains the fallback when Stirling is not configured outside Compose.
 - `ollama`: opt-in Compose profile `ollama`, its own persistent `postai_ollama` volume, CPU/memory/PID limits and API healthcheck. It has `expose: 11434`, **no `ports:` mapping**, and no membership in `dokploy-network`. Its second, unpublished `ollama-egress` bridge is for model-registry downloads; PostAI calls it over `postai-internal`.
 - `migrate`: one-shot Drizzle migration, gated before `web` starts. Production migrations require a verified PostAI database backup first.
 - Required host-specific settings and all secrets remain in the existing approved Dokploy secret/environment store or a root-only server-side file outside Git. Never commit `.env`, model credentials, production dumps or admin/encryption keys.
