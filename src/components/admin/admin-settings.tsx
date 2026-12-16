@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CreditCard,
   KeyRound,
+  LogIn,
   Mail,
   RefreshCw,
   Send,
@@ -66,6 +67,12 @@ export function AdminSettings() {
   const [smtpSecure, setSmtpSecure] = useState(false);
   const [smtpUser, setSmtpUser] = useState("");
   const [smtpPass, setSmtpPass] = useState("");
+  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleClientSecret, setGoogleClientSecret] = useState("");
+  const [appleClientId, setAppleClientId] = useState("");
+  const [appleTeamId, setAppleTeamId] = useState("");
+  const [appleKeyId, setAppleKeyId] = useState("");
+  const [appleSecret, setAppleSecret] = useState("");
   const [mailFrom, setMailFrom] = useState("");
   const openaiReady = Boolean(settings?.openaiConfigured && recentlyVerified(settings.openaiVerifiedAt));
   const ollamaReady = Boolean(settings?.ollamaConfigured && recentlyVerified(settings.ollamaVerifiedAt));
@@ -92,6 +99,12 @@ export function AdminSettings() {
         setSmtpUser(data.smtpUser);
         setSmtpPass(data.smtpPassMasked);
         setMailFrom(data.mailFrom);
+        setGoogleClientId(data.googleClientId);
+        setGoogleClientSecret(data.googleClientSecretMasked);
+        setAppleClientId(data.appleClientId);
+        setAppleTeamId(data.appleTeamId);
+        setAppleKeyId(data.appleKeyId);
+        setAppleSecret(data.appleSecretMasked);
         if (data.settingsEncryptionBroken && !cancelled)
           toast.error(t("admin.encryptionBroken"));
       })
@@ -127,6 +140,12 @@ export function AdminSettings() {
           smtpUser: smtpUser.trim() || undefined,
           smtpPass: smtpPass.includes("••••") ? undefined : smtpPass,
           mailFrom: mailFrom.trim() || undefined,
+          googleClientId: googleClientId.trim() || undefined,
+          googleClientSecret: googleClientSecret.includes("••••") ? undefined : googleClientSecret.trim() || undefined,
+          appleClientId: appleClientId.trim() || undefined,
+          appleTeamId: appleTeamId.trim() || undefined,
+          appleKeyId: appleKeyId.trim() || undefined,
+          appleSecret: appleSecret.includes("••••") ? undefined : appleSecret.trim() || undefined,
         },
       });
       setSettings(updated);
@@ -140,6 +159,8 @@ export function AdminSettings() {
       setStripeSecretKey(updated.stripeSecretKeyMasked);
       setStripeWebhookSecret(updated.stripeWebhookSecretMasked);
       setSmtpPass(updated.smtpPassMasked);
+      setGoogleClientSecret(updated.googleClientSecretMasked);
+      setAppleSecret(updated.appleSecretMasked);
       toast.success(t("admin.settingsSaved"));
       window.dispatchEvent(new Event("postai-readiness-refresh"));
     } catch (err) {
@@ -502,6 +523,105 @@ export function AdminSettings() {
               </p>
             ) : null}
           </div>
+        </Card>
+
+        {/* Google & Apple social login */}
+        <Card id="social-login" className="scroll-mt-24 space-y-6 p-6 sm:p-7">
+          <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#6f42ec]/10 text-accent">
+                <LogIn className="size-5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-ink">
+                  Inloggen met Google &amp; Apple
+                </h2>
+                <p className="mt-0.5 text-xs text-mute">
+                  Vul de API-credentials in om knoppen op het inlogscherm te
+                  activeren. Google: OAuth-client uit de Google Cloud Console.
+                  Apple: Service ID, Team ID, Key ID en het .p8-sleutelbestand
+                  uit het Apple Developer portal.
+                </p>
+              </div>
+            </div>
+            {settings?.googleLoginConfigured || settings?.appleLoginConfigured ? (
+              <Badge tone="success"><CheckCircle2 className="size-3.5" aria-hidden />Actief</Badge>
+            ) : (
+              <Badge tone="warning">Nog niet geconfigureerd</Badge>
+            )}
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Google Client ID" htmlFor="google-client-id">
+              <Input
+                id="google-client-id"
+                value={googleClientId}
+                onChange={(e) => setGoogleClientId(e.target.value)}
+                placeholder="1234567890-abcdef.apps.googleusercontent.com"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Google Client Secret" htmlFor="google-client-secret">
+              <Input
+                id="google-client-secret"
+                type="password"
+                value={googleClientSecret}
+                onChange={(e) => setGoogleClientSecret(e.target.value)}
+                placeholder="GOCSPX-••••••••"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field label="Apple Client ID (Service ID)" htmlFor="apple-client-id">
+              <Input
+                id="apple-client-id"
+                value={appleClientId}
+                onChange={(e) => setAppleClientId(e.target.value)}
+                placeholder="nl.collabrains.postai"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Apple Team ID" htmlFor="apple-team-id">
+              <Input
+                id="apple-team-id"
+                value={appleTeamId}
+                onChange={(e) => setAppleTeamId(e.target.value)}
+                placeholder="ABCDE12345"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Apple Key ID" htmlFor="apple-key-id">
+              <Input
+                id="apple-key-id"
+                value={appleKeyId}
+                onChange={(e) => setAppleKeyId(e.target.value)}
+                placeholder="XYZ1234567"
+                autoComplete="off"
+              />
+            </Field>
+            <Field
+              label="Apple Secret (.p8 private key)"
+              htmlFor="apple-secret"
+              hint="Volledige inhoud van het .p8-bestand plakken"
+            >
+              <Input
+                id="apple-secret"
+                type="password"
+                value={appleSecret}
+                onChange={(e) => setAppleSecret(e.target.value)}
+                placeholder="-----BEGIN PRIVATE KEY-----"
+                autoComplete="off"
+              />
+            </Field>
+          </div>
+
+          <p className="text-xs text-mute">
+            Na het opslaan verschijnen de knoppen &quot;Doorgaan met Google&quot;
+            en &quot;Doorgaan met Apple&quot; direct op het inlogscherm. De
+            callbacks staan op /api/auth/google/callback en
+            /api/auth/apple/callback — register die bij de respectieve
+            providers als redirect URI.
+          </p>
         </Card>
 
         <div className="flex items-center justify-end gap-3 pt-2">

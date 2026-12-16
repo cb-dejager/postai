@@ -194,6 +194,14 @@ export interface SystemSettingsDto {
   smtpUser: string;
   smtpPassMasked: string;
   mailFrom: string;
+  googleLoginConfigured: boolean;
+  googleClientId: string;
+  googleClientSecretMasked: string;
+  appleLoginConfigured: boolean;
+  appleClientId: string;
+  appleTeamId: string;
+  appleKeyId: string;
+  appleSecretMasked: string;
   updatedAt: string | null;
 }
 

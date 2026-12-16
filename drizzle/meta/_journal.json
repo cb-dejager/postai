@@ -29,6 +29,13 @@
       "when": 1797361947380,
       "tag": "0003_previous_rawhide_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797415192975,
+      "tag": "0004_social_login",
+      "breakpoints": true
     }
   ]
 }

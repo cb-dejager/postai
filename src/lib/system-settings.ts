@@ -39,11 +39,23 @@ export interface ResolvedSystemSettings {
   smtpUser: string | null;
   smtpPass: string | null;
   mailFrom: string | null;
+  googleClientId: string | null;
+  googleClientSecret: string | null;
+  appleClientId: string | null;
+  appleTeamId: string | null;
+  appleKeyId: string | null;
+  appleSecret: string | null;
   updatedAt: string | null;
 }
 
-let cachedSettings: { data: ResolvedSystemSettings; timestamp: number } | null =
-  null;
+type SettingsCache = { data: ResolvedSystemSettings; timestamp: number } | null;
+// The cache lives on globalThis: route handlers and pages compile into
+// separate server bundles (each with its own module instance), and a plain
+// module-level variable would let an admin PATCH invalidate only its own copy —
+// the login page would keep serving stale flags until the TTL expired.
+const globalStore = globalThis as typeof globalThis & {
+  __postaiSettingsCache?: SettingsCache;
+};
 const CACHE_TTL_MS = 10_000; // 10 seconds cache to avoid DB roundtrips on every request
 export const PROVIDER_VERIFICATION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -54,11 +66,12 @@ export function isProviderRecentlyVerified(value: string | null): boolean {
 }
 
 export function invalidateSettingsCache() {
-  cachedSettings = null;
+  globalStore.__postaiSettingsCache = null;
 }
 
 export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
   const now = Date.now();
+  const cachedSettings = globalStore.__postaiSettingsCache ?? null;
   if (cachedSettings && now - cachedSettings.timestamp < CACHE_TTL_MS) {
     return cachedSettings.data;
   }
@@ -132,13 +145,22 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
     smtpPass:
       readSecret(dbRow?.smtpPass) || process.env.SMTP_PASS || null,
     mailFrom: dbRow?.mailFrom || process.env.MAIL_FROM || null,
+    googleClientId: dbRow?.googleClientId || process.env.GOOGLE_CLIENT_ID || null,
+    googleClientSecret:
+      readSecret(dbRow?.googleClientSecret) ||
+      process.env.GOOGLE_CLIENT_SECRET ||
+      null,
+    appleClientId: dbRow?.appleClientId || process.env.APPLE_CLIENT_ID || null,
+    appleTeamId: dbRow?.appleTeamId || process.env.APPLE_TEAM_ID || null,
+    appleKeyId: dbRow?.appleKeyId || process.env.APPLE_KEY_ID || null,
+    appleSecret: readSecret(dbRow?.appleSecret) || process.env.APPLE_SECRET || null,
     updatedAt: dbRow?.updatedAt ? dbRow.updatedAt.toISOString() : null,
     // Assigned last: the secret reads above run while the literal is built and
     // may flip this flag.
     settingsEncryptionBroken,
   };
 
-  cachedSettings = { data: resolved, timestamp: now };
+  globalStore.__postaiSettingsCache = { data: resolved, timestamp: now };
   return resolved;
 }
 
@@ -177,6 +199,16 @@ export async function getSystemSettingsDto(): Promise<SystemSettingsDto> {
     smtpUser: s.smtpUser || "",
     smtpPassMasked: maskSecret(s.smtpPass),
     mailFrom: s.mailFrom || "",
+    googleLoginConfigured: Boolean(s.googleClientId && s.googleClientSecret),
+    googleClientId: s.googleClientId || "",
+    googleClientSecretMasked: maskSecret(s.googleClientSecret),
+    appleLoginConfigured: Boolean(
+      s.appleClientId && s.appleTeamId && s.appleKeyId && s.appleSecret,
+    ),
+    appleClientId: s.appleClientId || "",
+    appleTeamId: s.appleTeamId || "",
+    appleKeyId: s.appleKeyId || "",
+    appleSecretMasked: maskSecret(s.appleSecret),
     updatedAt: s.updatedAt,
   };
 }

@@ -178,6 +178,12 @@ export const systemSettingsUpdateSchema = z.object({
   smtpUser: z.string().trim().max(255).optional(),
   smtpPass: z.string().max(1000).optional(),
   mailFrom: z.string().trim().max(255).optional(),
+  googleClientId: z.string().trim().max(255).optional(),
+  googleClientSecret: z.string().max(1000).optional(),
+  appleClientId: z.string().trim().max(255).optional(),
+  appleTeamId: z.string().trim().max(64).optional(),
+  appleKeyId: z.string().trim().max(64).optional(),
+  appleSecret: z.string().max(4000).optional(),
 });
 
 export const testSmtpSchema = z.object({
