@@ -13,7 +13,8 @@ import { FREE_EMAILS_PER_ACCOUNT } from "@/lib/pricing";
 
 /**
  * Free email delivery of the generated print PDF.
- * Enforces the 3-email free quota, with seamless payment options when reached.
+ * Enforces the 3-email free quota for signed-in users (with seamless payment
+ * options when reached) and the 1-email trial quota for the public guest tool.
  */
 export function EmailModal({
   open,
@@ -39,6 +40,8 @@ export function EmailModal({
   const { t, locale } = useI18n();
   const toast = useToast();
   const appUser = useAppUser();
+  /** The guest tool posts to the unauthenticated endpoint with its own quota. */
+  const isGuest = endpoint === "/api/public/send-email";
 
   const [to, setTo] = useState(defaultTo);
   const [subject, setSubject] = useState(defaultSubject);
@@ -90,7 +93,12 @@ export function EmailModal({
       toast.success(t(result.demo ? "mail.sentDemo" : "mail.sent"));
       onClose();
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 402 || err.code === "email_quota_exceeded")) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 402 ||
+          err.code === "email_quota_exceeded" ||
+          err.code === "guest_email_quota_exceeded")
+      ) {
         setQuotaExceeded(true);
       } else {
         setError(describeError(err, t));
@@ -121,7 +129,12 @@ export function EmailModal({
     >
       {/* Quota indicator */}
       <div className="mb-4">
-        {isPro ? (
+        {isGuest ? (
+          <p className="flex items-center gap-2 rounded-xl bg-mint px-3.5 py-2.5 text-xs font-semibold text-mint-deep">
+            <Mail className="size-4 shrink-0" aria-hidden />
+            {t("mail.guestNote")}
+          </p>
+        ) : isPro ? (
           <Badge tone="success">
             <Crown className="size-3.5" aria-hidden />
             Pro · Onbeperkt e-mails
@@ -139,7 +152,29 @@ export function EmailModal({
         ) : null}
       </div>
 
-      {quotaExceeded ? (
+      {quotaExceeded && isGuest ? (
+        <div className="space-y-4 rounded-2xl border border-line bg-paper p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fef6e7] text-[#8f5b0a]">
+              <Sparkles className="size-4" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-ink">{t("mail.guestQuotaExceeded")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-mute">{t("mail.guestQuotaExceededDesc")}</p>
+            </div>
+          </div>
+          <div className="text-center pt-1">
+            <Link
+              href="/login?mode=register"
+              onClick={onClose}
+              className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1"
+            >
+              <Crown className="size-3" aria-hidden />
+              {t("mail.guestQuotaCta")}
+            </Link>
+          </div>
+        </div>
+      ) : quotaExceeded ? (
         <div className="space-y-4 rounded-2xl border border-line bg-paper p-5">
           <div className="flex items-start gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fef6e7] text-[#8f5b0a]">

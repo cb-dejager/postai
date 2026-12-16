@@ -1537,6 +1537,22 @@ export const messages = {
     nl: "Kies een losse verzending (€ 0,95), een e-mailbundel (10 voor € 4,95) of een Pro-abonnement om onbeperkt te mailen.",
     de: "Wählen Sie einen Einzelversand (0,95 €), ein E-Mail-Paket (10 für 4,95 €) oder das Pro-Abo für unbegrenzten Versand.",
   },
+  "mail.guestNote": {
+    nl: "1 gratis proefmail per bezoeker — daarna een gratis account (3 e-mails).",
+    de: "1 kostenlose Test-Mail pro Besucher — danach ein gratis Konto (3 E-Mails).",
+  },
+  "mail.guestQuotaExceeded": {
+    nl: "Je gratis proefmail is gebruikt.",
+    de: "Ihre kostenlose Test-Mail wurde verwendet.",
+  },
+  "mail.guestQuotaExceededDesc": {
+    nl: "Maak een gratis account voor 3 gratis e-mails, of ga verder met downloaden en printen — dat blijft gratis.",
+    de: "Erstellen Sie ein kostenloses Konto für 3 Gratis-E-Mails, oder laden Sie herunter und drucken Sie weiter — das bleibt gratis.",
+  },
+  "mail.guestQuotaCta": {
+    nl: "Gratis account aanmaken",
+    de: "Gratis Konto erstellen",
+  },
   "mail.remainingFree": {
     nl: "Nog {count} van {total} gratis e-mails over",
     de: "Noch {count} von {total} kostenlosen E-Mails übrig",
@@ -1584,6 +1600,10 @@ export const messages = {
   "err.email_failed": {
     nl: "De e-mail kon niet worden verzonden. Probeer het later opnieuw.",
     de: "Die E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.",
+  },
+  "err.guest_email_quota_exceeded": {
+    nl: "Je gratis proefmail is gebruikt. Maak een gratis account voor 3 gratis e-mails.",
+    de: "Ihre kostenlose Test-Mail wurde verwendet. Erstellen Sie ein kostenloses Konto für 3 Gratis-E-Mails.",
   },
   "err.too_many_requests": {
     nl: "Te veel e-mails in korte tijd. Probeer het over een uur opnieuw.",

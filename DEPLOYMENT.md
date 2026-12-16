@@ -28,7 +28,7 @@
 
 Two protective mechanisms are intentionally in-process and are only correct while the topology runs **one** `web` replica (the current Compose/Dokploy single container with `output: standalone`):
 
-- `src/lib/rate-limit.ts` keeps sliding windows in a module-level `Map`: failed-login, public-tool, free-email and per-account AI limits reset on restart and do not aggregate across replicas.
+- `src/lib/rate-limit.ts` keeps sliding windows in a module-level `Map`: failed-login, public-tool, free-email (including the process-wide guest e-mail safety cap of 60/hour) and per-account AI limits reset on restart and do not aggregate across replicas. Client IPs are keyed on the **rightmost** `x-forwarded-for` hop, which assumes a single trusted proxy in front of the app.
 - `src/lib/system-settings.ts` caches resolved settings for 10 seconds and an admin PATCH only invalidates the cache in the process that handled it, so other replicas can serve (possibly stale) secrets for up to that TTL.
 
 Before scaling `web` beyond a single replica, move both behind a shared store (Redis or the database) behind the same signatures. Do not treat the in-memory limits as a security boundary against a distributed attacker; they are best-effort abuse throttling on top of per-account quotas.
