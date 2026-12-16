@@ -67,6 +67,15 @@ jobs:
           bash scripts/postai-ollama-host-preflight.sh --help
           bash -n scripts/postai-cbhq002-ollama-bootstrap.sh
           bash scripts/postai-cbhq002-ollama-bootstrap.sh --help
+          bash -n scripts/postai-one-cb-connectivity-check.sh
+          bash scripts/postai-one-cb-connectivity-check.sh --help
+          if bash scripts/postai-one-cb-connectivity-check.sh; then
+            echo 'ERROR: CBHQ002 host-restricted connectivity check unexpectedly ran on CI.' >&2
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 2
+          fi
           bash -n scripts/postai-one-cb-ollama-netbird-bind.sh
           bash scripts/postai-one-cb-ollama-netbird-bind.sh --help
           if bash scripts/postai-one-cb-ollama-netbird-bind.sh; then

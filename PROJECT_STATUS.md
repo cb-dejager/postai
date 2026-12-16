@@ -1,5 +1,11 @@
 # PostAI project status
 
+## 2026-12-16 — CBHQ002 connectivity check needs host Python fallback
+
+- The operator ran the existing GET-only check, which stopped at its preflight because Node.js is absent on CBHQ002. It made no network request. Host diagnostics showed no failed units or recent OOM, 4.1 GiB available RAM, and 1.6/2 GiB swap used; SSH is responsive again.
+- The script now uses Python 3's standard library on the host and keeps Node only for the PostAI web container probe. Locally validated syntax, help, wrong-host guard, and mocked Python host probe. This updated revision has not yet run on CBHQ002; use a new checkout after merge, not either older temporary clone.
+- The next gate is GET-only connectivity from both CBHQ002 host and web container; model inference/provider configuration remain gated.
+
 ## 2026-12-16 — one-cb Ollama private bind verified
 
 - Operator ran the updated `zz-` helper successfully. Ollama bound to the one-cb NetBird IPv4, the GET-only `/api/version` check passed, and a fresh read-only inventory reported the API/models reachable via that interface. The idempotent rerun returned `RESULT=ALREADY_CONFIGURED` with no restart. No models were loaded, pulled, selected, or inferred; no firewall, NetBird policy, unrelated service, or PostAI setting changed.

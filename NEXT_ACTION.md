@@ -3,7 +3,7 @@
 ## one-cb Ollama private route (2026-12-16; pending)
 
 1. one-cb Ollama is bound to the NetBird address; a read-only inventory confirms API/model-list access, and the idempotent rerun reported `ALREADY_CONFIGURED` without restarting. No further bind action is needed.
-2. On CBHQ002, run `scripts/postai-one-cb-connectivity-check.sh`. Continue only if both host and PostAI web container pass the GET-only probe; do not adjust Docker routing/firewall automatically if the container path fails.
+2. The older connectivity check stopped before any probe because host Node.js is absent. After the Python-host-probe update merges, create a fresh shallow checkout under `/home/administrator` (do not `git pull` either existing temporary copy) and run the updated GET-only connectivity check. Continue only if both host and PostAI web container pass; do not adjust Docker routing/firewall automatically if the container path fails.
 3. Then test `qwen3:1.7b` using synthetic Dutch/German inputs, schema output, repeated requests, and memory measurements. It remains unapproved until quality, compatibility with Ollama 0.32.13, and capacity pass.
 4. Only after those checks, configure the existing PostAI Dokploy app's protected `OLLAMA_BASE_URL`/`OLLAMA_MODEL` values and use `/admin` to verify the selected provider. Keep local Compose Ollama profile off. Do not remove models or unrelated services to chase RAM; the live snapshot showed no model loaded and a small idle Ollama process.
 

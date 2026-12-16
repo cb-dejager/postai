@@ -41,7 +41,7 @@ fi
 
 command -v docker >/dev/null 2>&1 || fail "Docker CLI is not installed."
 docker info >/dev/null 2>&1 || fail "Docker daemon is not accessible even through sudo. No changes made."
-command -v node >/dev/null 2>&1 || fail "Node.js is required for bounded, read-only HTTP checks."
+command -v python3 >/dev/null 2>&1 || fail "Python 3 is required for bounded, read-only host HTTP checks."
 
 mapfile -t web_ids < <(docker ps -q --filter 'label=com.docker.compose.service=web')
 postai_web_ids=()
@@ -112,9 +112,61 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 })().catch(error => { console.error(error.message); process.exit(1); });
 NODE
 
+read -r -d '' PY_PROBE <<'PY' || true
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+base = sys.argv[1].rstrip("/")
+timeout = 5
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+opener = urllib.request.build_opener(NoRedirect)
+
+def get_json(path):
+    request = urllib.request.Request(f"{base}/{path}", method="GET")
+    with opener.open(request, timeout=timeout) as response:
+        if response.status != 200:
+            raise RuntimeError(f"{path}: HTTP {response.status}")
+        return json.loads(response.read(1_000_000))
+
+last_error = None
+for attempt in range(1, 3):
+    try:
+        version = get_json("api/version")
+        tags = get_json("api/tags")
+        models = [
+            {"name": model.get("name"), "size": model.get("size")}
+            for model in tags.get("models", [])
+        ]
+        print(json.dumps({
+            "ok": True,
+            "attempt": attempt,
+            "version": version.get("version", "unknown"),
+            "models": models,
+        }, ensure_ascii=False))
+        sys.exit(0)
+    except Exception as error:
+        last_error = error
+        if attempt < 2:
+            time.sleep(1)
+
+print(json.dumps({
+    "ok": False,
+    "error": str(last_error) if last_error else "request failed",
+    "causeCode": getattr(last_error, "code", None),
+}, ensure_ascii=False), file=sys.stderr)
+sys.exit(1)
+PY
+
 probe_host() {
   printf '\n== Ollama API from CBHQ002 host (GET only) ==\n'
-  node -e "$NODE_PROBE" "$OLLAMA_BASE"
+  python3 -c "$PY_PROBE" "$OLLAMA_BASE"
 }
 
 probe_web() {
