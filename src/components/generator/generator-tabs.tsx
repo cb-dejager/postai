@@ -25,10 +25,10 @@ export function GeneratorTabs({
 
   function setMode(next: "letter" | "form") {
     const nextParams = new URLSearchParams(params.toString());
-    if (next === "form") nextParams.set("mode", "form");
-    else nextParams.delete("mode");
-    const query = nextParams.toString();
-    router.replace(`/generator${query ? `?${query}` : ""}`);
+    // Always write the chosen mode explicitly: a bare /generator is the welcome
+    // step, so removing the param would just return to it.
+    nextParams.set("mode", next);
+    router.replace(`/generator?${nextParams.toString()}`);
   }
 
   if (showWelcome) {
