@@ -41,7 +41,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...(localChromiumExecutable
       ? {
-          launchOptions: {
+          storageState: "tests/fixtures/storage-state.json",
+    launchOptions: {
             executablePath: localChromiumExecutable,
             args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
           },

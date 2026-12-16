@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowRight, LockKeyhole, Menu, ShieldCheck, X } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { CookieNotice } from "@/components/layout/cookie-notice";
 import { FlagPair } from "@/components/ui/flags";
 import { api, ApiError, clearFallbackSessionToken, getFallbackSessionToken } from "@/lib/api-client";
 
@@ -27,10 +28,10 @@ export function BrandMark({
       <Image
         src={inverted ? "/logo/collabrains-logo-wit.png" : "/logo/collabrains-logo.png"}
         alt="CollaBrains"
-        width={98}
-        height={40}
+        width={130}
+        height={52}
         loading="eager"
-        className={`shrink-0 object-contain ${compact ? "h-[29px] w-[71px] sm:h-[33px] sm:w-[81px]" : "h-[30px] w-[73px] min-[420px]:h-9 min-[420px]:w-[88px] lg:h-10 lg:w-[98px]"}`}
+        className={`shrink-0 object-contain ${compact ? "h-[34px] w-[84px] sm:h-[38px] sm:w-[94px]" : "h-[34px] w-[84px] min-[420px]:h-[38px] min-[420px]:w-[94px] lg:h-11 lg:w-[108px]"}`}
       />
       {showProductTag && <span className={`inline-flex items-center rounded-full font-extrabold tracking-[-.025em] ${compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs sm:text-[13px]"}
         ${inverted ? "border border-white/20 bg-white/10 text-white" : "border border-accent/15 bg-brand-50 text-accent-deep"}`}>PostAI</span>}
@@ -97,6 +98,7 @@ export function MarketingShell({ children, isLoggedIn }: { children: ReactNode; 
   return (
     <SignedIn value={signedIn}>
       <div className="public-shell flex min-h-screen flex-col">
+        <CookieNotice />
         <header ref={header} className="site-header-shell sticky top-0 z-40">
           <div className="wrap relative">
             <div className="site-header-inner">

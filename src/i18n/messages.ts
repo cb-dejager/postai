@@ -1714,7 +1714,15 @@ export const messages = {
   "guest.stepUpload": { nl: "Uploaden", de: "Hochladen" },
   "guest.stepAnalyze": { nl: "AI vult in", de: "KI füllt aus" },
   "guest.stepReview": { nl: "Download of mail", de: "Download oder Mail" },
-  "guest.yourDetails": { nl: "Jouw gegevens", de: "Ihre Daten" },
+    "guest.senderAddress": { nl: "Naam en adres", de: "Name und Adresse" },
+  "cookie.title": { nl: "Cookies", de: "Cookies" },
+  "cookie.text": {
+    nl: "PostAI gebruikt alleen noodzakelijke cookies om je sessie te laten werken — geen tracking of advertenties.",
+    de: "PostAI verwendet nur notwendige Cookies, damit deine Sitzung funktioniert — kein Tracking, keine Werbung.",
+  },
+  "cookie.link": { nl: "Lees meer in de cookieverklaring", de: "Mehr im Cookie-Hinweis lesen" },
+  "cookie.accept": { nl: "Akkoord", de: "Akzeptieren" },
+"guest.yourDetails": { nl: "Jouw gegevens", de: "Ihre Daten" },
   "guest.senderNeeded": {
     nl: "Vul je naam en adres in om te kunnen invullen.",
     de: "Bitte Name und Adresse ausfüllen, um das Formular auszufüllen.",

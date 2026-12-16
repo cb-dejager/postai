@@ -5,6 +5,7 @@ import {
   ProviderNotConfiguredError,
 } from "@/lib/provider-errors";
 import { isProviderRecentlyVerified } from "@/lib/system-settings";
+import { brandEmailHtml } from "@/lib/email-brand";
 
 /**
  * Server-only SMTP helper for email delivery of a generated print PDF.
@@ -83,11 +84,18 @@ export async function sendPdfEmail(
   const serviceNote = locale === "de" ? "Automatisch mit PostAI versendet." : "Automatisch verzonden via PostAI.";
   const text = [input.text.trim(), signoff, `—\n${serviceNote}`].filter(Boolean).join("\n\n");
 
+  const html = brandEmailHtml({
+    title: input.subject,
+    paragraphs: [...input.text.trim().split(/\n{2,}/), signoff].filter(Boolean),
+    note: serviceNote,
+  });
+
   await transporter.sendMail({
     from: s.mailFrom,
     to: input.to,
     subject: input.subject,
     text,
+    html,
     attachments: [
       {
         filename: input.filename,

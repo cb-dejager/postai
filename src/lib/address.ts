@@ -99,3 +99,24 @@ export function formatAddressBlock(value: ParsedAddress): string {
     .filter(Boolean)
     .join("\n");
 }
+
+/** Splits a stored "PLZ/Postcode + place" line back into its two parts. */
+export function splitPostalCity(line2: string): { postalCode: string; city: string } {
+  const value = line2.trim();
+  if (!value) return { postalCode: "", city: "" };
+  const nl = value.match(/^(\d{4}\s?[A-Z]{2})\s+(.+)$/i);
+  if (nl) return { postalCode: nl[1].toUpperCase().replace(/^(\d{4})([A-Z]{2})$/, "$1 $2"), city: nl[2].trim() };
+  const de = value.match(/^(\d{5})\s+(.+)$/);
+  if (de) return { postalCode: de[1], city: de[2].trim() };
+  const space = value.indexOf(" ");
+  if (space === -1) return { postalCode: value, city: "" };
+  return { postalCode: value.slice(0, space).trim(), city: value.slice(space + 1).trim() };
+}
+
+/** Detects the country from a postal line: "1234 AB Place" → NL, "12345 Place" → DE. */
+export function detectAddressCountry(line2: string): "NL" | "DE" | null {
+  const value = line2.trim();
+  if (/^\d{4}\s?[A-Z]{2}(\s|$)/i.test(value)) return "NL";
+  if (/^\d{5}(\s|$)/.test(value)) return "DE";
+  return null;
+}

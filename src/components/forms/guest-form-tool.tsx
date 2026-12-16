@@ -21,6 +21,7 @@ import type { MessageKey } from "@/i18n/messages";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, Field, Input, Select } from "@/components/ui";
 import { RecipientAddress } from "@/components/ui/recipient-address";
+import { detectAddressCountry, splitPostalCity } from "@/lib/address";
 import { FormA4Preview } from "@/components/forms/form-a4-preview";
 import { CountryFlag } from "@/components/ui/flags";
 import { FormFieldsEditor, type EditableFormField } from "@/components/forms/form-fields-editor";
@@ -94,6 +95,24 @@ export function GuestFormTool() {
   const senderReady = Boolean(
     sender.fullName.trim() && sender.street.trim() && sender.postalCode.trim() && sender.city.trim(),
   );
+
+  const senderAddress = {
+    name: sender.fullName,
+    line1: sender.street,
+    line2: [sender.postalCode, sender.city].filter(Boolean).join(" "),
+  };
+  function setSenderAddress(next: { name: string; line1: string; line2: string }) {
+    const { postalCode, city } = splitPostalCity(next.line2);
+    const country = detectAddressCountry(next.line2);
+    setSender((prev) => ({
+      ...prev,
+      fullName: next.name,
+      street: next.line1,
+      postalCode,
+      city,
+      country: country ?? prev.country,
+    }));
+  }
 
   function acceptFile(prepared: File) {
     const type = prepared.type === "image/jpg" ? "image/jpeg" : prepared.type;
@@ -320,18 +339,12 @@ export function GuestFormTool() {
                   <h2 className="text-sm font-semibold text-ink">{t("guest.yourDetails")}</h2>
                 </div>
                 <p className="text-xs leading-relaxed text-mute">{t("guest.senderNeeded")}</p>
-                <div className="grid gap-3">
-                  <Input aria-label={t("field.fullName")} placeholder={t("field.fullName")} value={sender.fullName} maxLength={200}
-                    onChange={(e) => setSender({ ...sender, fullName: e.target.value })} />
-                  <Input aria-label={t("field.street")} placeholder={t("field.street")} value={sender.street} maxLength={200}
-                    onChange={(e) => setSender({ ...sender, street: e.target.value })} />
-                  <div className="grid grid-cols-2 gap-3">
-                    <Input aria-label={t("field.postalCode")} placeholder={t("field.postalCode")} value={sender.postalCode} maxLength={20}
-                      onChange={(e) => setSender({ ...sender, postalCode: e.target.value })} />
-                    <Input aria-label={t("field.city")} placeholder={t("field.city")} value={sender.city} maxLength={120}
-                      onChange={(e) => setSender({ ...sender, city: e.target.value })} />
-                  </div>
-                </div>
+                <RecipientAddress
+                  idPrefix="guest-sender-review"
+                  label={t("guest.senderAddress")}
+                  value={senderAddress}
+                  onChange={setSenderAddress}
+                />
               </Card>
             ) : null}
 
@@ -557,20 +570,12 @@ export function GuestFormTool() {
                 <h2 className="text-sm font-semibold text-ink">{t("guest.yourDetails")}</h2>
               </div>
               <div className="grid gap-4">
-                <Field label={t("field.fullName")} htmlFor="guest-name">
-                  <Input id="guest-name" value={sender.fullName} maxLength={200} autoComplete="name" onChange={(e) => setSender({ ...sender, fullName: e.target.value })} />
-                </Field>
-                <Field label={t("field.street")} htmlFor="guest-street">
-                  <Input id="guest-street" value={sender.street} maxLength={200} autoComplete="street-address" onChange={(e) => setSender({ ...sender, street: e.target.value })} />
-                </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t("field.postalCode")} htmlFor="guest-postal">
-                    <Input id="guest-postal" value={sender.postalCode} maxLength={20} autoComplete="postal-code" onChange={(e) => setSender({ ...sender, postalCode: e.target.value })} />
-                  </Field>
-                  <Field label={t("field.city")} htmlFor="guest-city">
-                    <Input id="guest-city" value={sender.city} maxLength={120} autoComplete="address-level2" onChange={(e) => setSender({ ...sender, city: e.target.value })} />
-                  </Field>
-                </div>
+                <RecipientAddress
+                  idPrefix="guest-sender"
+                  label={t("guest.senderAddress")}
+                  value={senderAddress}
+                  onChange={setSenderAddress}
+                />
                 <Field label={t("field.country")} htmlFor="guest-country">
                   <Select id="guest-country" value={sender.country} onChange={(e) => setSender({ ...sender, country: e.target.value as "NL" | "DE" })}>
                     <option value="NL">{t("common.country.NL")}</option>

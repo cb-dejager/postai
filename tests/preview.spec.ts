@@ -276,6 +276,9 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await frame.getByRole("button", { name: "Naar verzending & betaling" }).click();
     await expect(frame.getByRole("radio", { name: /Aangetekend/ })).toHaveAttribute("aria-checked", "true");
     await expect(frame.getByText(/Eerstvolgende actie:/)).toBeVisible();
+    // Wallet shortcuts are shown directly on the checkout step.
+    await expect(frame.getByRole("button", { name: "Apple Pay" })).toBeVisible();
+    await expect(frame.getByRole("button", { name: "Google Pay" })).toBeVisible();
     await frame.getByRole("button", { name: /Demo afrekenen.*11,95/ }).click();
     await expect(frame.getByRole("heading", { name: "Demobestelling gelukt" })).toBeVisible();
     await expect(frame.getByRole("button", { name: "Afronden: Nabellen over mijn aanvraag" })).toBeVisible();
@@ -308,4 +311,16 @@ test("temporary user: register, save in memory, generate, registered demo mail a
     await db.delete(users).where(eq(users.email, email));
     // The pool is shared by every spec in this worker; leave it open for the next file.
   }
+});
+
+test("cookie notice appears once and can be accepted", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.removeItem("postai.cookieAck"));
+  await page.reload();
+  const notice = page.getByRole("region", { name: "Cookies" });
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Akkoord" }).click();
+  await expect(notice).toBeHidden();
+  await page.reload();
+  await expect(notice).toBeHidden();
 });

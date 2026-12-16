@@ -8,6 +8,7 @@ import type { SystemSettingsDto } from "@/lib/types";
 import { decryptStoredSecret } from "@/lib/secure-settings";
 import { isProduction } from "@/lib/provider-errors";
 import { ollamaConfigurationFingerprint, testOllamaConnection } from "@/lib/ollama";
+import { brandEmailHtml } from "@/lib/email-brand";
 
 export type AiProvider = "openai" | "ollama";
 
@@ -317,6 +318,11 @@ export async function testSmtpConnection(
         to: targetEmail,
         subject: "PostAI — Testbericht SMTP Server",
         text: "Dit is een automatisch testbericht vanaf je PostAI installatie. Je uitgaande mailserver werkt perfect!",
+        html: brandEmailHtml({
+          title: "Testbericht SMTP Server",
+          paragraphs: ["Dit is een automatisch testbericht vanaf je PostAI installatie. Je uitgaande mailserver werkt perfect!"],
+          note: "PostAI",
+        }),
       });
       return {
         success: true,
