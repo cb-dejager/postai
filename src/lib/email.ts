@@ -76,10 +76,12 @@ export async function sendPdfEmail(
 
   const locale = input.locale === "de" ? "de" : "nl";
   const senderName = input.senderName?.replace(/[\r\n\p{Cc}]+/gu, " ").trim();
-  const signoff = senderName
+  // The salutation greets by first name — the same name the dashboard uses.
+  const senderFirst = senderName?.split(/\s+/).filter(Boolean)[0] ?? "";
+  const signoff = senderFirst
     ? locale === "de"
-      ? `Mit freundlichen Grüßen\n${senderName}`
-      : `Met vriendelijke groet,\n${senderName}`
+      ? `Mit freundlichen Grüßen\n${senderFirst}`
+      : `Met vriendelijke groet,\n${senderFirst}`
     : "";
   const serviceNote = locale === "de" ? "Automatisch mit PostAI versendet." : "Automatisch verzonden via PostAI.";
   const text = [input.text.trim(), signoff, `—\n${serviceNote}`].filter(Boolean).join("\n\n");
