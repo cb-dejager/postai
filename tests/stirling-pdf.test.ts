@@ -84,6 +84,8 @@ test("Stirling converts image uploads to PDF before OCR", async () => {
       const upload = form.get("fileInput") as File;
       assert.equal(upload.name, "sample-scan.png");
       assert.equal(upload.type, "image/png");
+      assert.equal(form.get("fitOption"), "maintainAspectRatio");
+      assert.equal(form.get("autoRotate"), "true");
       return pdfResponse(convertedPdf);
     }
     if (url.endsWith("/api/v1/misc/ocr-pdf")) {

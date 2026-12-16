@@ -136,6 +136,8 @@ async function main() {
 
   const imageForm = new FormData();
   imageForm.append("fileInput", new Blob([new Uint8Array(png)], { type: "image/png" }), "postai-synthetic-nl-de.png");
+  imageForm.append("fitOption", "maintainAspectRatio");
+  imageForm.append("autoRotate", "true");
   const converted = await pdfFrom(await fetch(new URL("/api/v1/convert/img/pdf", base), {
     method: "POST", body: imageForm, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeout),
   }), "image-to-PDF");
