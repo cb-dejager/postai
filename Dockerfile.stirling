@@ -1,0 +1,7 @@
+# Keep the upstream release fixed; add the Dutch OCR language omitted by its default image.
+FROM stirlingtools/stirling-pdf:3.6.1
+
+USER 0:0
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr-nld \
+    && rm -rf /var/lib/apt/lists/*

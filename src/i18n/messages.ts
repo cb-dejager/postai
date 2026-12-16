@@ -115,6 +115,14 @@ export const messages = {
     nl: "De lokale tekstherkenning kon te weinig tekst lezen. Probeer een scherpere scan of typ de belangrijkste gegevens over.",
     de: "Die lokale Texterkennung konnte zu wenig Text lesen. Bitte versuchen Sie einen schärferen Scan oder geben Sie die wichtigsten Angaben ein.",
   },
+  "err.stirling_pdf_pages": {
+    nl: "Dit document bevat te veel pagina’s om veilig voor AI voor te bereiden. Splits het document en probeer het opnieuw.",
+    de: "Dieses Dokument hat zu viele Seiten, um sicher für die KI vorbereitet zu werden. Teilen Sie das Dokument und versuchen Sie es erneut.",
+  },
+  "err.stirling_pdf_failed": {
+    nl: "Het document kon niet privé worden voorbereid. Probeer het opnieuw of upload een andere scan.",
+    de: "Das Dokument konnte nicht privat vorbereitet werden. Bitte versuchen Sie es erneut oder laden Sie einen anderen Scan hoch.",
+  },
   "err.provider_not_configured": {
     nl: "Deze dienst is nog niet geconfigureerd. Neem contact op met de beheerder.",
     de: "Dieser Dienst ist noch nicht konfiguriert. Bitte kontaktieren Sie den Administrator.",
@@ -358,8 +366,8 @@ export const messages = {
     de: "Ihre Privatsphäre, nach DSGVO",
   },
   "privacy.text": {
-    nl: "Je persoonlijke profiel blijft in deze browser, tenzij je het naar je afzenderprofielen kopieert. Bij AI-analyse gaat je upload met de gekozen profielgegevens naar de geconfigureerde AI-provider. We bewaren de scan niet als apart bestand. Opgeslagen brieven en bestellingen kunnen wel persoonsgegevens bevatten.",
-    de: "Ihr persönliches Profil bleibt in diesem Browser, außer Sie kopieren es in Ihre Absenderprofile. Für die KI-Analyse wird die Datei mit den gewählten Profildaten an den konfigurierten KI-Anbieter übermittelt. Den Scan speichern wir nicht separat. Gespeicherte Briefe und Bestellungen können personenbezogene Daten enthalten.",
+    nl: "Je persoonlijke profiel blijft in deze browser, tenzij je het naar je afzenderprofielen kopieert. Voor documentvoorbereiding verwerkt de private Stirling-PDF-service van PostAI je upload tijdelijk; we bewaren de scan niet als apart bestand. Bij AI-analyse gaat het document met de gekozen profielgegevens naar de geconfigureerde AI-provider. Opgeslagen brieven en bestellingen kunnen wel persoonsgegevens bevatten.",
+    de: "Ihr persönliches Profil bleibt in diesem Browser, außer Sie kopieren es in Ihre Absenderprofile. Zur Dokumentvorbereitung verarbeitet der private Stirling-PDF-Dienst von PostAI Ihre Datei vorübergehend; wir speichern den Scan nicht als separate Datei. Bei der KI-Analyse wird das Dokument mit den gewählten Profildaten an den konfigurierten KI-Anbieter übermittelt. Gespeicherte Briefe und Bestellungen können personenbezogene Daten enthalten.",
   },
   "privacy.accept": { nl: "Begrepen", de: "Verstanden" },
   "footer.text": {

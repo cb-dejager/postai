@@ -9,6 +9,10 @@ import { z } from "zod";
 
 const REQUEST_TIMEOUT_MS = 105_000;
 const MAX_PDF_PAGES = 4;
+const MAX_STIRLING_PDF_PAGES = 20;
+const MAX_STIRLING_INPUT_BYTES = 10 * 1024 * 1024;
+const MAX_STIRLING_OUTPUT_BYTES = 32 * 1024 * 1024;
+const STIRLING_REQUEST_TIMEOUT_MS = 90_000;
 const MAX_IMAGE_DIMENSION = 1800;
 const MAX_RENDERED_BYTES = 8 * 1024 * 1024;
 const MAX_OCR_CHARACTERS = 24_000;
@@ -26,7 +30,12 @@ export class OllamaBusyError extends Error {
 }
 
 export class OllamaDocumentError extends Error {
-  readonly code: "ollama_pdf_pages" | "ollama_document_invalid" | "ollama_ocr_failed";
+  readonly code:
+    | "ollama_pdf_pages"
+    | "ollama_document_invalid"
+    | "ollama_ocr_failed"
+    | "stirling_pdf_pages"
+    | "stirling_pdf_failed";
 
   constructor(code: OllamaDocumentError["code"]) {
     super(code);
@@ -149,20 +158,209 @@ function copyLanguageData(destination: string, code: "nld" | "deu"): void {
   writeFileSync(join(destination, `${code}.traineddata.gz`), readFileSync(dataPath));
 }
 
+function stirlingBaseUrl(): URL | null {
+  const raw = process.env.STIRLING_PDF_BASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    // Uploaded documents must never be sent to an arbitrary or public URL. Compose
+    // gives only the web and Stirling containers access to this fixed private name.
+    if (
+      parsed.protocol !== "http:" ||
+      parsed.hostname !== "stirling-pdf" ||
+      parsed.port !== "8080" ||
+      parsed.pathname !== "/" ||
+      parsed.username || parsed.password || parsed.search || parsed.hash
+    ) throw new Error("Invalid private Stirling URL");
+    return parsed;
+  } catch {
+    throw new OllamaDocumentError("stirling_pdf_failed");
+  }
+}
+
+function stirlingEndpoint(base: URL, path: string): URL {
+  return new URL(path.replace(/^\/+/, ""), base);
+}
+
+function appendUpload(form: FormData, document: { buffer: Buffer; mimeType: string; fileName: string }): void {
+  form.append("fileInput", new Blob([new Uint8Array(document.buffer)], { type: document.mimeType }), document.fileName);
+}
+
+async function postStirlingPdf(base: URL, path: string, form: FormData): Promise<Buffer> {
+  try {
+    const response = await fetch(stirlingEndpoint(base, path), {
+      method: "POST",
+      body: form,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(STIRLING_REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error("Stirling processing failed");
+    const declaredSize = Number(response.headers.get("content-length") ?? 0);
+    if (declaredSize > MAX_STIRLING_OUTPUT_BYTES || !response.body) {
+      throw new Error("Stirling output too large or empty");
+    }
+    const reader = response.body.getReader();
+    const chunks: Buffer[] = [];
+    let received = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+        if (received > MAX_STIRLING_OUTPUT_BYTES) {
+          await reader.cancel();
+          throw new Error("Stirling output too large");
+        }
+        chunks.push(Buffer.from(value));
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = Buffer.concat(chunks, received);
+    if (bytes.length < 5 || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      throw new Error("Stirling returned an invalid PDF");
+    }
+    return bytes;
+  } catch (error) {
+    if (error instanceof OllamaDocumentError) throw error;
+    throw new OllamaDocumentError("stirling_pdf_failed");
+  }
+}
+
+async function inspectStirlingPdf(buffer: Buffer, maxPages: number): Promise<string> {
+  let task: ReturnType<typeof import("pdfjs-dist/legacy/build/pdf.mjs").getDocument> | undefined;
+  try {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true });
+    const pdf = await task.promise;
+    if (!pdf.numPages || pdf.numPages > maxPages) {
+      throw new OllamaDocumentError("stirling_pdf_pages");
+    }
+    const pages: string[] = [];
+    let characterCount = 0;
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const text = content.items
+        .map((item) => "str" in item && typeof item.str === "string" ? item.str : "")
+        .join(" ")
+        .trim();
+      const remaining = MAX_OCR_CHARACTERS - characterCount;
+      if (text && remaining > 0) {
+        pages.push(text.slice(0, remaining));
+        characterCount += Math.min(text.length, remaining);
+      }
+      page.cleanup();
+    }
+    const text = pages.join("\n\n").trim();
+    if (text.replace(/\s/g, "").length < MIN_OCR_CHARACTERS) {
+      throw new OllamaDocumentError("ollama_ocr_failed");
+    }
+    return text;
+  } catch (error) {
+    if (error instanceof OllamaDocumentError) throw error;
+    throw new OllamaDocumentError("stirling_pdf_failed");
+  } finally {
+    await task?.destroy();
+  }
+}
+
+async function prepareWithStirling(
+  document: { buffer: Buffer; mimeType: string; fileName?: string },
+  maxPages: number,
+): Promise<{ buffer: Buffer; mimeType: "application/pdf"; fileName: string; text: string }> {
+  const base = stirlingBaseUrl();
+  if (!base) throw new OllamaDocumentError("stirling_pdf_failed");
+  if (!document.buffer.length || document.buffer.length > MAX_STIRLING_INPUT_BYTES) {
+    throw new OllamaDocumentError("ollama_document_invalid");
+  }
+  const rawFileName = document.fileName?.split(/[\\/]/).pop() || "document";
+  const fileName = rawFileName.replace(/[\u0000-\u001f\u007f]/g, "_").slice(0, 120);
+  const pdfFileName = document.mimeType === "application/pdf"
+    ? (fileName.toLowerCase().endsWith(".pdf") ? fileName : `${fileName}.pdf`)
+    : `${fileName.replace(/\.(jpe?g|png|webp)$/i, "") || "document"}.pdf`;
+  let pdfBuffer: Buffer;
+  if (document.mimeType === "application/pdf") {
+    pdfBuffer = document.buffer;
+    await inspectStirlingPdf(pdfBuffer, maxPages).catch((error) => {
+      if (error instanceof OllamaDocumentError && error.code === "ollama_ocr_failed") return "";
+      throw error;
+    });
+  } else if (["image/jpeg", "image/png", "image/webp"].includes(document.mimeType)) {
+    const imageName = /\.(jpe?g|png|webp)$/i.test(fileName)
+      ? fileName
+      : `${fileName}.${document.mimeType === "image/jpeg" ? "jpg" : document.mimeType.slice(6)}`;
+    const form = new FormData();
+    appendUpload(form, { buffer: document.buffer, mimeType: document.mimeType, fileName: imageName });
+    pdfBuffer = await postStirlingPdf(base, "/api/v1/convert/img/pdf", form);
+  } else {
+    throw new OllamaDocumentError("ollama_document_invalid");
+  }
+
+  const pdfForm = new FormData();
+  appendUpload(pdfForm, {
+    buffer: pdfBuffer,
+    mimeType: "application/pdf",
+    fileName: pdfFileName,
+  });
+  for (const language of ["nld", "deu"]) pdfForm.append("languages", language);
+  pdfForm.append("sidecar", "false");
+  pdfForm.append("deskew", "true");
+  pdfForm.append("rotatePages", "true");
+  pdfForm.append("ocrType", "skip-text");
+  pdfForm.append("ocrRenderType", "sandwich");
+  const ocrPdf = await postStirlingPdf(base, "/api/v1/misc/ocr-pdf", pdfForm);
+  const text = await inspectStirlingPdf(ocrPdf, maxPages);
+  return {
+    buffer: ocrPdf,
+    mimeType: "application/pdf",
+    fileName: pdfFileName,
+    text,
+  };
+}
+
 /**
- * OCR scanned PDFs and common image formats entirely on this server. Bundled
- * Dutch and German language data means requests never depend on a third-party CDN.
- * A single bounded worker is created per document and terminated before LLM work.
+ * Prepare a document through the private Compose-only Stirling service when configured.
+ * An unset service keeps local development on PostAI's bundled OCR runtime.
+ */
+export async function prepareDocumentWithStirling(document: {
+  buffer: Buffer;
+  mimeType: string;
+  fileName?: string;
+}, maxPages = MAX_STIRLING_PDF_PAGES): Promise<{
+  buffer: Buffer;
+  mimeType: "application/pdf";
+  fileName: string;
+  text: string;
+} | null> {
+  if (!process.env.STIRLING_PDF_BASE_URL?.trim()) return null;
+  if (inferenceActive || ocrActive) throw new OllamaBusyError();
+  ocrActive = true;
+  try {
+    return await prepareWithStirling(document, maxPages);
+  } finally {
+    ocrActive = false;
+  }
+}
+
+/**
+ * OCR scanned PDFs and common image formats. Production Compose uses the private
+ * Stirling service; the bundled local worker remains available when it is unset.
  */
 export async function extractOllamaDocumentText(document: {
   buffer: Buffer;
   mimeType: string;
+  fileName?: string;
 }): Promise<string> {
   if (inferenceActive || ocrActive) throw new OllamaBusyError();
   ocrActive = true;
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   let languageDirectory: string | undefined;
   try {
+    if (process.env.STIRLING_PDF_BASE_URL?.trim()) {
+      return (await prepareWithStirling(document, MAX_PDF_PAGES)).text;
+    }
     const images = await renderDocumentImages(document);
     languageDirectory = mkdtempSync(join(tmpdir(), "postai-ocr-"));
     copyLanguageData(languageDirectory, "nld");

@@ -40,6 +40,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      stirling-pdf:
+        condition: service_healthy
     environment:
       NODE_ENV: production
       PORT: "3000"
@@ -53,6 +55,7 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-openai}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      STIRLING_PDF_BASE_URL: ${STIRLING_PDF_BASE_URL:-http://stirling-pdf:8080}
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
@@ -67,6 +70,7 @@ services:
     networks:
       - postai-internal
       - dokploy-network
+      - stirling-private
     healthcheck:
       test:
         - CMD
@@ -90,6 +94,41 @@ services:
       traefik.http.routers.postai.tls: "true"
       traefik.http.routers.postai.tls.certresolver: letsencrypt
       traefik.http.services.postai.loadbalancer.server.port: "3000"
+    logging: *default-logging
+
+  # Private document OCR/preparation. No host port or persistent data volumes; only web
+  # shares this isolated network. The custom image adds Dutch traineddata to v3.6.1.
+  stirling-pdf:
+    build:
+      context: .
+      dockerfile: Dockerfile.stirling
+    restart: unless-stopped
+    cpus: ${STIRLING_CPU_LIMIT:-1.0}
+    mem_limit: ${STIRLING_MEMORY_LIMIT:-2g}
+    pids_limit: 256
+    environment:
+      SECURITY_ENABLELOGIN: "false"
+      SYSTEM_GOOGLEVISIBILITY: "false"
+      SYSTEM_ENABLEANALYTICS: "false"
+      METRICS_ENABLED: "false"
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 10MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 12MB
+      STIRLING_TEMPFILES_DIRECTORY: /tmp/stirling-pdf
+      TMPDIR: /tmp/stirling-pdf
+      TEMP: /tmp/stirling-pdf
+      TMP: /tmp/stirling-pdf
+    tmpfs:
+      - /tmp/stirling-pdf:size=512m,mode=1777
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/v1/info/status | grep -q 'UP'"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 120s
+    networks:
+      - stirling-private
     logging: *default-logging
 
   # Optional CPU-only local inference. This profile is intentionally off by default;
@@ -141,6 +180,9 @@ services:
 
 networks:
   postai-internal:
+    internal: true
+  # Only the PostAI web process and Stirling share this private, egress-disabled network.
+  stirling-private:
     internal: true
   dokploy-network:
     external: true

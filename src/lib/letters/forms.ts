@@ -5,7 +5,7 @@ import {
   ProviderNotConfiguredError,
 } from "@/lib/provider-errors";
 import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
-import { extractOllamaDocumentText, ollamaStructured } from "@/lib/ollama";
+import { extractOllamaDocumentText, ollamaStructured, prepareDocumentWithStirling } from "@/lib/ollama";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
@@ -260,13 +260,15 @@ export async function fillFormFromDocument(
     };
   }
 
+  const preparedDocument = await prepareDocumentWithStirling(input.document);
+  const document = preparedDocument ?? input.document;
   const client = new OpenAI({ apiKey: apiKey! });
-  const dataUrl = `data:${input.document.mimeType};base64,${input.document.buffer.toString("base64")}`;
+  const dataUrl = `data:${document.mimeType};base64,${document.buffer.toString("base64")}`;
   const documentPart: OpenAI.Chat.ChatCompletionContentPart =
-    input.document.mimeType === "application/pdf"
+    document.mimeType === "application/pdf"
       ? {
           type: "file",
-          file: { filename: input.document.fileName, file_data: dataUrl },
+          file: { filename: preparedDocument?.fileName ?? input.document.fileName, file_data: dataUrl },
         }
       : { type: "image_url", image_url: { url: dataUrl, detail: "high" } };
 
