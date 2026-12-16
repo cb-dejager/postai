@@ -1,3 +1,5 @@
+> **Historisch document** — gearchiveerd op 2026-12-16 omdat de actuele projectstatus in [CHANGELOG.md](../CHANGELOG.md) en de merged PRs staat. Niet langer bijgewerkt; zie alleen nog voor naslag.
+
 # PostAI agent instructions
 
 - Preserve the existing PostAI application and its product flows. Make only evidence-backed production fixes; do not replace it or start a broad redesign.

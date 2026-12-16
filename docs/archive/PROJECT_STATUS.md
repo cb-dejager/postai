@@ -1,3 +1,5 @@
+> **Historisch document** — gearchiveerd op 2026-12-16 omdat de actuele projectstatus in [CHANGELOG.md](../CHANGELOG.md) en de merged PRs staat. Niet langer bijgewerkt; zie alleen nog voor naslag.
+
 # PostAI project status
 
 ## 2026-12-16 — CBHQ002 connectivity check needs host Python fallback

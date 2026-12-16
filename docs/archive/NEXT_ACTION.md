@@ -1,3 +1,5 @@
+> **Historisch document** — gearchiveerd op 2026-12-16 omdat de actuele projectstatus in [CHANGELOG.md](../CHANGELOG.md) en de merged PRs staat. Niet langer bijgewerkt; zie alleen nog voor naslag.
+
 # Next actions
 
 ## one-cb Ollama private route (2026-12-16; pending)
