@@ -217,3 +217,53 @@ export const sendEmailSchema = z.object({
   letterId: uuidSchema.optional(),
   locale: z.enum(["nl", "de"]).optional(),
 });
+
+export const reportCategorySchema = z.enum([
+  "bug",
+  "improvement",
+  "account",
+  "payment",
+  "other",
+]);
+export const reportPrioritySchema = z.enum(["low", "normal", "high"]);
+export const reportStatusSchema = z.enum([
+  "new",
+  "in_progress",
+  "resolved",
+  "closed",
+]);
+
+/** Whitelist only: unknown keys are dropped by zod before anything is stored. */
+export const reportContextSchema = z.object({
+  viewport: z
+    .object({
+      w: z.number().int().min(0).max(10000),
+      h: z.number().int().min(0).max(10000),
+    })
+    .optional(),
+  locale: z
+    .string()
+    .regex(/^[a-z]{2}(-[A-Z]{2})?$/)
+    .max(8)
+    .optional(),
+  userAgent: z
+    .string()
+    .max(200)
+    // Control characters would corrupt logs and the Content-Disposition header.
+    .regex(/^[^\u0000-\u001f\u007f]*$/)
+    .optional(),
+});
+
+export const problemReportCreateSchema = z.object({
+  subject: z.string().trim().min(3).max(160),
+  category: reportCategorySchema,
+  description: z.string().trim().min(10).max(4000),
+  priority: reportPrioritySchema.default("normal"),
+  /** Raw client pathname; re-sanitized server-side before storage. */
+  route: z.string().max(512).nullish(),
+  context: reportContextSchema.nullish(),
+});
+
+export const adminReportStatusSchema = z.object({
+  status: reportStatusSchema,
+});

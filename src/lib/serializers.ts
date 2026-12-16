@@ -1,4 +1,4 @@
-import type { ClientProfileRow, ContactRow, LetterRow, OrderRow } from "@/db/schema";
+import type { ClientProfileRow, ContactRow, LetterRow, OrderRow, ProblemReportRow } from "@/db/schema";
 import type {
   ClientProfileDto,
   ContactDto,
@@ -7,6 +7,12 @@ import type {
   LetterDto,
   LetterKind,
   OrderDto,
+  AdminProblemReportDto,
+  ProblemReportContext,
+  ProblemReportDto,
+  ReportCategory,
+  ReportPriority,
+  ReportStatus,
   ContactCategory,
   LetterStatus,
   Carrier,
@@ -93,5 +99,45 @@ export function toClientProfileDto(row: ClientProfileRow): ClientProfileDto {
     isDefault: row.isDefault,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** List queries select every column except the attachment bytes; pass hasAttachment explicitly. */
+export function toProblemReportDto(
+  row: Omit<ProblemReportRow, "attachmentData" | "attachmentName"> & {
+    attachmentName: string | null;
+    hasAttachment?: boolean;
+  },
+): ProblemReportDto {
+  return {
+    id: row.id,
+    subject: row.subject,
+    category: row.category as ReportCategory,
+    description: row.description,
+    priority: row.priority as ReportPriority,
+    status: row.status as ReportStatus,
+    route: row.route,
+    context: (row.context ?? null) as ProblemReportContext | null,
+    attachmentName: row.attachmentName,
+    attachmentType: row.attachmentType,
+    hasAttachment: row.hasAttachment ?? row.attachmentName !== null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function toAdminProblemReportDto(
+  row: Omit<ProblemReportRow, "attachmentData"> & {
+    attachmentData?: Buffer | null;
+    reporterName: string;
+    reporterEmail: string;
+  },
+): AdminProblemReportDto {
+  const { attachmentData, reporterName, reporterEmail, ...core } = row;
+  return {
+    ...toProblemReportDto({ ...core, hasAttachment: attachmentData != null }),
+    userId: core.userId,
+    reporterName,
+    reporterEmail,
   };
 }

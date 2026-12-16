@@ -430,6 +430,53 @@ export const messages = {
   "nav.contacts": { nl: "Ontvangers", de: "Empfänger" },
   "nav.orders": { nl: "Verzendingen", de: "Versendungen" },
   "nav.profile": { nl: "Mijn gegevens", de: "Meine Daten" },
+  "nav.report": { nl: "Probleem melden", de: "Problem melden" },
+  // ── Problem reporting (Fase 4) ───────────────────────────
+  "report.title": { nl: "Probleem melden", de: "Problem melden" },
+  "report.lead": {
+    nl: "Loop je vast of werkt iets niet? Laat het ons weten — het liefst met een screenshot erbij.",
+    de: "Läuft etwas fest oder funktioniert etwas nicht? Lassen Sie es uns wissen – am besten mit einem Screenshot.",
+  },
+  "report.subject": { nl: "Onderwerp", de: "Betreff" },
+  "report.category": { nl: "Categorie", de: "Kategorie" },
+  "report.description": { nl: "Wat gaat er mis?", de: "Was ist passiert?" },
+  "report.descriptionHint": {
+    nl: "Omschrijf wat je deed en wat je verwachtte.",
+    de: "Beschreiben Sie, was Sie getan haben und was Sie erwartet haben.",
+  },
+  "report.priority": { nl: "Prioriteit", de: "Priorität" },
+  "report.attachment": { nl: "Bijlage (optioneel)", de: "Anhang (optional)" },
+  "report.attachmentHint": {
+    nl: "Screenshot of pdf, maximaal 1 MB.",
+    de: "Screenshot oder PDF, maximal 1 MB.",
+  },
+  "report.submit": { nl: "Melding versturen", de: "Meldung senden" },
+  "report.created": {
+    nl: "Bedankt! Je melding is verstuurd.",
+    de: "Danke! Ihre Meldung wurde gesendet.",
+  },
+  "report.listTitle": { nl: "Jouw meldingen", de: "Ihre Meldungen" },
+  "report.empty": {
+    nl: "Nog geen meldingen. Loop je ergens op vast? Meld het hierboven.",
+    de: "Noch keine Meldungen. Stoßen Sie irgendwo an? Melden Sie es oben.",
+  },
+  "report.page": { nl: "Pagina", de: "Seite" },
+  "report.attachmentDl": {
+    nl: "Bijlage downloaden",
+    de: "Anhang herunterladen",
+  },
+  "report.stNew": { nl: "Nieuw", de: "Neu" },
+  "report.stInProgress": { nl: "In behandeling", de: "In Bearbeitung" },
+  "report.stResolved": { nl: "Opgelost", de: "Aufgelöst" },
+  "report.stClosed": { nl: "Gesloten", de: "Geschlossen" },
+  "report.catBug": { nl: "Fout", de: "Fehler" },
+  "report.catImprovement": { nl: "Verbetering", de: "Verbesserung" },
+  "report.catAccount": { nl: "Account", de: "Account" },
+  "report.catPayment": { nl: "Betaling", de: "Zahlung" },
+  "report.catOther": { nl: "Overig", de: "Sonstiges" },
+  "report.prLow": { nl: "Laag", de: "Niedrig" },
+  "report.prNormal": { nl: "Normaal", de: "Normal" },
+  "report.prHigh": { nl: "Hoog", de: "Hoch" },
   "nav.admin": { nl: "Admin print-dashboard", de: "Admin-Druckzentrum" },
   "nav.sectionMain": { nl: "Werkruimte", de: "Arbeitsbereich" },
   "nav.sectionAdmin": { nl: "Beheer", de: "Verwaltung" },
@@ -1160,6 +1207,18 @@ export const messages = {
     de: "Gespeicherte Geheimnisse konnten mit dem aktuellen POSTAI_SETTINGS_ENCRYPTION_KEY nicht entschlüsselt werden. Geben Sie den Schlüssel erneut ein oder überschreiben Sie die Werte mit neuen Eingaben.",
   },
   "admin.tabPrint": { nl: "Printwachtrij", de: "Druckwarteschlange" },
+  "admin.tabReports": { nl: "Meldingen", de: "Meldungen" },
+  "admin.reportsEmpty": { nl: "Geen meldingen.", de: "Keine Meldungen." },
+  "admin.reportBy": { nl: "Melder", de: "Melder" },
+  "admin.reportStatusLabel": {
+    nl: "Status wijzigen",
+    de: "Status ändern",
+  },
+  "admin.reportDownload": { nl: "Bijlage", de: "Anhang" },
+  "admin.reportContext": {
+    nl: "Technische context",
+    de: "Technischer Kontext",
+  },
   "admin.tabSettings": {
     nl: "Systeem & Credentials",
     de: "System & Anmeldedaten",
@@ -1662,6 +1721,14 @@ export const messages = {
   "err.admin_locked": {
     nl: "Te veel foute admin-wachtwoorden. Wacht 15 minuten en probeer opnieuw.",
     de: "Zu viele falsche Admin-Passwörter. Bitte 15 Minuten warten und erneut versuchen.",
+  },
+  "err.attachment_too_large": {
+    nl: "De bijlage is te groot: maximaal 1 MB.",
+    de: "Der Anhang ist zu groß: maximal 1 MB.",
+  },
+  "err.attachment_unsupported": {
+    nl: "Dit bestandstype kan niet als bijlage. Denk aan een screenshot (png/jpg), pdf of tekstbestand.",
+    de: "Dieser Dateityp kann nicht als Anhang. Denken Sie an einen Screenshot (png/jpg), ein PDF oder eine Textdatei.",
   },
   // ── Landing: forms + free email ──────────────────────────
   "landing.formEyebrow": {

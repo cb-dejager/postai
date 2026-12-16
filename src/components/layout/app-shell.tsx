@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Crown,
   FileText,
+  Flag,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -42,6 +43,7 @@ const mainNav = [
   { href: "/clienten", labelKey: "nav.clients", icon: Building2 },
   { href: "/bestellingen", labelKey: "nav.orders", icon: Package },
   { href: "/profiel", labelKey: "nav.profile", icon: UserRound },
+  { href: "/probleem-melden", labelKey: "nav.report", icon: Flag },
 ] as const satisfies ReadonlyArray<{ href: string; labelKey: MessageKey; icon: typeof LayoutDashboard }>;
 
 export function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {

@@ -9,13 +9,20 @@ import {
   timestamp,
   uuid,
   varchar,
+  customType,
 } from "drizzle-orm/pg-core";
 import type { DeadlineHint, ReminderDays } from "@/lib/agenda/types";
 import type {
   FormFieldDto,
   OrderSnapshot,
+  ProblemReportContext,
   ProfileReferenceDto,
 } from "@/lib/types";
+
+/** PostgreSQL bytea for the bounded problem-report attachment (never a public URL). */
+const bytea = customType<{ data: Buffer; driverParameter: Buffer; dbData: Buffer }>({
+  dataType: () => "bytea",
+});
 
 /**
  * PostAI database schema (PostgreSQL via Drizzle ORM).
@@ -343,8 +350,47 @@ export const webauthnCredentials = pgTable("webauthn_credentials", {
 
 export type UserRow = typeof users.$inferSelect;
 export type LetterRow = typeof letters.$inferSelect;
+/**
+ * User-submitted problem reports (Fase 4). Owner-isolated for the visitor,
+ * triaged by the single admin. The optional attachment lives in the database
+ * (never a public URL) and is only served through the authorized route.
+ */
+export const problemReports = pgTable(
+  "problem_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: varchar("subject", { length: 160 }).notNull(),
+    /** bug | improvement | account | payment | other */
+    category: varchar("category", { length: 40 }).notNull().default("other"),
+    description: text("description").notNull(),
+    /** low | normal | high */
+    priority: varchar("priority", { length: 10 }).notNull().default("normal"),
+    /** new | in_progress | resolved | closed */
+    status: varchar("status", { length: 20 }).notNull().default("new"),
+    /** Pathname only — never query, hash or origin. */
+    route: varchar("route", { length: 255 }),
+    /** Whitelisted technical context (viewport, locale, user agent). Never cookies, headers or tokens. */
+    context: jsonb("context").$type<ProblemReportContext | null>(),
+    attachmentName: varchar("attachment_name", { length: 255 }),
+    attachmentType: varchar("attachment_type", { length: 120 }),
+    attachmentData: bytea("attachment_data"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [index("problem_reports_user_id_idx").on(table.userId)],
+);
+
 export type ContactRow = typeof contacts.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type ClientProfileRow = typeof clientProfiles.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
+export type ProblemReportRow = typeof problemReports.$inferSelect;
 export type SystemSettingsRow = typeof systemSettings.$inferSelect;
