@@ -2,8 +2,8 @@
 
 ## one-cb Ollama private route (2026-12-16; pending)
 
-1. Make `scripts/postai-one-cb-ollama-netbird-bind.sh` available on one-cb and run its default read-only plan. Review the exact proposed binding and ensure no Ollama model is loaded.
-2. After the operator-confirmed NetBird ACL review, run only the explicit `--apply --confirm-netbird-policy` action if the plan matches. It should restart only `ollama.service` and bind only to the private NetBird interface; it must not change firewall rules or other services. Verify the API/listener locally.
+1. Replace the old one-cb helper with the revised `scripts/postai-one-cb-ollama-netbird-bind.sh` from the current PR/merge. The first version failed safely because `bind-localhost.conf` loaded after its `90-` drop-in; Ollama is still active and loopback-only.
+2. Run the revised helper's read-only plan. It should show `zz-postai-netbird.conf`; only if it verifies this file will load last and the effective OLLAMA_HOST becomes the private NetBird address should the explicit `--apply --confirm-netbird-policy` restart `ollama.service`. If it reports a conflict, stop and inspect drop-in ordering; do not hand-edit/retry blindly.
 3. On CBHQ002, run `scripts/postai-one-cb-connectivity-check.sh`. Continue only if both host and PostAI web container pass the GET-only probe. Do not adjust Docker routing/firewall automatically if the container path fails.
 4. Test the existing small text candidate `qwen3:1.7b` with synthetic Dutch/German document text, schema output, repeated requests and memory measurements. It is not approved until quality, compatibility with Ollama 0.32.13, and capacity pass.
 5. Only after those checks, configure the existing PostAI Dokploy app's protected `OLLAMA_BASE_URL`/`OLLAMA_MODEL` values and use `/admin` to verify the selected provider. Keep local Compose Ollama profile off. Do not remove models or unrelated services to chase RAM; the live snapshot showed no model loaded and a small idle Ollama process.

@@ -1,5 +1,10 @@
 # PostAI project status
 
+## 2026-12-16 — Existing Ollama bind restriction identified
+
+- Operator's first apply attempt failed at listener verification. Follow-up read-only status confirmed Ollama is active and only listening on `127.0.0.1:11434`; the attempted `90-postai-netbird.conf` was removed. Existing systemd drop-ins include `90-postai-vpn.conf` and a later `bind-localhost.conf`, with effective `OLLAMA_HOST=127.0.0.1:11434`. No public bind remains.
+- Revised helper now uses `zz-postai-netbird.conf`, checks it is last-loaded and systemd's effective `OLLAMA_HOST` matches the approved NetBird address before it restarts Ollama. This version is code-only and has not been run on one-cb. A policy-approved private bind is still pending.
+
 ## 2026-12-16 — one-cb Ollama route preparation (no host changes)
 
 - Operator supplied a read-only one-cb inventory: 4 CPU threads, 7.8 GiB RAM / 6.5 GiB available, 4 GiB swap / ~584 MiB used, 82 GiB root disk available, no GPU; native Ollama 0.32.13 active on loopback only. `ollama ps` showed no loaded model; systemd memory was ~12 MiB current / ~24 MiB peak. Installed models include `qwen3:1.7b`, a candidate only; no model was selected, loaded, removed, or inference-tested.
