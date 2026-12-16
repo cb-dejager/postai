@@ -15,6 +15,20 @@ export type ContactCategory =
   | "bank"
   | "government"
   | "other";
+export type ReportCategory = "bug" | "improvement" | "account" | "payment" | "other";
+export type ReportPriority = "low" | "normal" | "high";
+export type ReportStatus = "new" | "in_progress" | "resolved" | "closed";
+
+/**
+ * Safe technical context attached to a problem report. Strict whitelist —
+ * never cookies, headers, session tokens, form contents or letter data.
+ */
+export interface ProblemReportContext {
+  viewport?: { w: number; h: number };
+  locale?: string;
+  userAgent?: string;
+}
+
 export type PlanType = "free" | "pro";
 export type SourceKind = "image" | "pdf" | "none";
 export type LetterKind = "letter" | "form";
@@ -221,4 +235,27 @@ export interface NotificationDto {
   payload: NotificationPayload;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface ProblemReportDto {
+  id: string;
+  subject: string;
+  category: ReportCategory;
+  description: string;
+  priority: ReportPriority;
+  status: ReportStatus;
+  route: string | null;
+  context: ProblemReportContext | null;
+  attachmentName: string | null;
+  attachmentType: string | null;
+  hasAttachment: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Admin view adds the reporter identity; the attachment bytes stay on the server. */
+export interface AdminProblemReportDto extends ProblemReportDto {
+  userId: string;
+  reporterName: string;
+  reporterEmail: string;
 }

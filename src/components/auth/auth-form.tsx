@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -28,6 +28,10 @@ import {
   getFallbackSessionToken,
 } from "@/lib/api-client";
 
+function subscribeNoop() {
+  return () => {};
+}
+
 export function AuthForm({
   initialMode,
   next,
@@ -47,6 +51,14 @@ export function AuthForm({
   const [password, setPassword] = useState("");
   const isRegister = mode === "register";
   const [loginStep, setLoginStep] = useState<"email" | "passkey" | "password">("email");
+  // The submit handler only exists after hydration; keeping the button disabled
+  // until then stops a pre-hydration click from triggering a native navigation
+  // that wipes the form state. Server snapshot false, client snapshot true.
+  const hydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const [signupOpen, setSignupOpen] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [passkeyPending, setPasskeyPending] = useState(false);
@@ -183,7 +195,7 @@ export function AuthForm({
           <p className="mt-1.5 text-sm leading-relaxed text-mute">
             {isRegister ? t("auth.registerSubtitle") : t("auth.loginSubtitle")}
           </p>
-          <form method="post" onSubmit={submit} className="mt-7 space-y-4">
+          <form onSubmit={submit} className="mt-7 space-y-4">
             {isRegister && (
               <Field label={t("auth.name")} htmlFor="auth-name">
                 <div className="relative">
@@ -337,7 +349,7 @@ export function AuthForm({
                 size="lg"
                 className="w-full"
                 loading={pending === mode || checkingEmail}
-                disabled={pending !== null || checkingEmail}
+                disabled={!hydrated || pending !== null || checkingEmail}
               >
                 {isRegister
                   ? t("auth.submitRegister")
