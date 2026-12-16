@@ -16,6 +16,8 @@ PostNL of Deutsche Post.
 
 ## Snel starten
 
+Vereist Node.js 24 (zie `engines` in `package.json`; CI en de Dockerfile gebruiken dezelfde versie).
+
 ```bash
 cp .env.example .env.local   # vul lokale configuratie in
 npm ci
@@ -61,6 +63,10 @@ Op `/` opent **Probeer de demo** de gedeelde voorbeeldwerkruimte (`demo@postai.a
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | E-mailtransport; productie verstuurt geen gesimuleerde e-mails |
 | `POSTAI_SETTINGS_ENCRYPTION_KEY` | Vereiste stabiele 32-byte hex-sleutel voor encryptie van admin-opgeslagen Stripe/SMTP geheimen |
 | `ADMIN_PASSWORD` | Sterk uniek wachtwoord voor toegang tot `/admin` |
+| `AI_PROVIDER` | `openai` (standaard) of `ollama`; wisselt de actieve AI-provider |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Optionele self-hosted Ollama (server-side, nooit `NEXT_PUBLIC_*`); zie `.env.example` |
+| `STIRLING_PDF_BASE_URL` | Optionele Stirling-PDF-service voor OCR; leeg = ingebouwde OCR |
+| `TEST_DATABASE_URL` | **Alleen testen:** lokale PostgreSQL-URL die eindigt op `_test`; vereist voor `npm run test:e2e` |
 
 ## Stripe
 
@@ -187,6 +193,24 @@ niet te wijzigen.
 
 ## Controles
 
-Voer `npm run lint`, `npx next typegen`, `npm exec tsc -- --noEmit --pretty false` en `npm run build` uit.
+Vereist **Node.js 24** (zoals CI en de Dockerfile; `package.json` geeft dit aan via `engines`).
 
-De Playwright-tests verwachten een lokale server op `http://localhost:3000` en een lokale testdatabase, niet je productiedatabase. Installeer eenmalig `npx playwright install --with-deps chromium` en voer `npx playwright test tests/agenda.spec.ts tests/preview.spec.ts --workers=1` uit. Gebruik een eigen lokaal `ADMIN_PASSWORD` en laat `OPENAI_API_KEY` en `STRIPE_SECRET_KEY` leeg om ook de volledige gesimuleerde ordertest te draaien. Deze maakt een uniek tijdelijk account aan en verwijdert het met de testorders in een `finally`-blok. De tests dekken o.a. geblokkeerde opslag in een iframe, vergrendelen, taalwisseling, mobiele navigatie, pagina-aantallen, adrespositie en de zichtbaarheid van de verzendcode. De agendatests controleren onder meer accountscheiding, datums en zomertijd, cliëntkeuze, verwijderen en opnieuw openen van termijnen en de inhoud van de export.
+```bash
+npm run lint        # ESLint over src/, tests/ en scripts/
+npm run typecheck   # tsc --noEmit
+npx next typegen
+npm run build       # productie-build (standalone)
+```
+
+### Testen
+
+- **Unit** — `npm run test:unit`. Draait `tests/*.test.ts` met de ingebouwde Node-testrunner en heeft **geen** database of server nodig (o.a. rate-limiting, instellingen-encryptie, provider-fail-closed, OCR- en webhook-handtekeningen).
+- **E2E** — Playwright; verwacht een lokale server op `http://localhost:3000` en een eigen **testdatabase**, niet je productiedatabase:
+  1. Maak een lege PostgreSQL-database aan waarvan de naam eindigt op `_test` (bijv. `postai_test`).
+  2. Zet `TEST_DATABASE_URL` in je shell of `.env.local`, bijvoorbeeld `postgresql://postai:postai@127.0.0.1:5432/postai_test`. Zonder deze variabele weigert de Playwright-configuratie te starten; de global setup voert de Drizzle-migraties uit en wist de synthetische data na afloop (`npm run test:reset` wist handmatig).
+  3. Installeer eenmalig `npx playwright install --with-deps chromium`.
+  4. `npm run test:e2e` voor de volledige suite (`--workers=1`), of een deelset: `npx playwright test tests/agenda.spec.ts tests/preview.spec.ts --workers=1`.
+
+Gebruik een eigen lokaal `ADMIN_PASSWORD` en laat `OPENAI_API_KEY` en `STRIPE_SECRET_KEY` leeg om ook de volledige gesimuleerde ordertest te draaien. Deze maakt een uniek tijdelijk account aan en verwijdert het met de testorders in een `finally`-blok. De tests dekken o.a. geblokkeerde opslag in een iframe, vergrendelen, taalwisseling, mobiele navigatie, pagina-aantallen, adrespositie en de zichtbaarheid van de verzendcode. De agendatests controleren onder meer accountscheiding, datums en zomertijd, cliëntkeuze, verwijderen en opnieuw openen van termijnen en de inhoud van de export.
+
+CI (`.github/workflows/ci.yml`) draait al het bovenop een geïsoleerde PostgreSQL 16-service en bouwt daarna de productie-image; een PR naar `main` moet volledig groen zijn.

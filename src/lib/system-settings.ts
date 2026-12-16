@@ -12,6 +12,13 @@ import { ollamaConfigurationFingerprint, testOllamaConnection } from "@/lib/olla
 export type AiProvider = "openai" | "ollama";
 
 export interface ResolvedSystemSettings {
+  /**
+   * True when a stored `enc:v1:` secret could not be decrypted (key missing,
+   * rotated or malformed). Secrets then resolve to null — possibly falling back
+   * to process.env — instead of throwing, so /api/admin/settings stays usable
+   * and the operator can overwrite or clear the broken rows from the UI.
+   */
+  settingsEncryptionBroken: boolean;
   aiProvider: AiProvider;
   ollamaBaseUrl: string;
   ollamaModel: string;
@@ -67,6 +74,18 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
     // Database might not be migrated yet or in tests
   }
 
+  // A decryption failure must never take down checkout, the webhook, e-mail or
+  // the admin settings screen itself: record it and treat the secret as absent.
+  let settingsEncryptionBroken = false;
+  const readSecret = (value: string | null | undefined): string | null => {
+    try {
+      return decryptStoredSecret(value);
+    } catch {
+      settingsEncryptionBroken = true;
+      return null;
+    }
+  };
+
   const configuredProvider = dbRow?.aiProvider ?? process.env.AI_PROVIDER;
   const resolved: ResolvedSystemSettings = {
     aiProvider: configuredProvider === "ollama" ? "ollama" : "openai",
@@ -83,7 +102,7 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
       }
     })(),
     openaiApiKey:
-      decryptStoredSecret(dbRow?.openaiApiKey) ||
+      readSecret(dbRow?.openaiApiKey) ||
       process.env.OPENAI_API_KEY ||
       null,
     openaiModel: dbRow?.openaiModel || process.env.OPENAI_MODEL || "gpt-4o",
@@ -96,11 +115,11 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
       process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
       null,
     stripeSecretKey:
-      decryptStoredSecret(dbRow?.stripeSecretKey) ||
+      readSecret(dbRow?.stripeSecretKey) ||
       process.env.STRIPE_SECRET_KEY ||
       null,
     stripeWebhookSecret:
-      decryptStoredSecret(dbRow?.stripeWebhookSecret) ||
+      readSecret(dbRow?.stripeWebhookSecret) ||
       process.env.STRIPE_WEBHOOK_SECRET ||
       null,
     smtpHost: dbRow?.smtpHost || process.env.SMTP_HOST || null,
@@ -110,9 +129,12 @@ export async function getResolvedSettings(): Promise<ResolvedSystemSettings> {
     smtpSecure: dbRow?.smtpSecure ?? process.env.SMTP_SECURE === "true",
     smtpUser: dbRow?.smtpUser || process.env.SMTP_USER || null,
     smtpPass:
-      decryptStoredSecret(dbRow?.smtpPass) || process.env.SMTP_PASS || null,
+      readSecret(dbRow?.smtpPass) || process.env.SMTP_PASS || null,
     mailFrom: dbRow?.mailFrom || process.env.MAIL_FROM || null,
     updatedAt: dbRow?.updatedAt ? dbRow.updatedAt.toISOString() : null,
+    // Assigned last: the secret reads above run while the literal is built and
+    // may flip this flag.
+    settingsEncryptionBroken,
   };
 
   cachedSettings = { data: resolved, timestamp: now };
@@ -129,6 +151,7 @@ export function maskSecret(secret: string | null | undefined): string {
 export async function getSystemSettingsDto(): Promise<SystemSettingsDto> {
   const s = await getResolvedSettings();
   return {
+    settingsEncryptionBroken: s.settingsEncryptionBroken,
     aiProvider: s.aiProvider,
     ollamaConfigured: Boolean(s.ollamaBaseUrl && s.ollamaModel),
     ollamaModel: s.ollamaModel,

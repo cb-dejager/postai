@@ -1,7 +1,31 @@
 import type { NextConfig } from "next";
 
+/**
+ * Baseline hardening headers for an app that stores letters and personal data.
+ *
+ * Deliberately NO `X-Frame-Options` / CSP `frame-ancestors`: the product must keep
+ * working inside cross-origin preview iframes (see src/lib/auth/cookies.ts), so
+ * framing stays allowed and session integrity is handled by the cookie policy.
+ * HSTS is only emitted in production builds; browsers ignore it over plain HTTP.
+ */
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/(.*)", headers: securityHeaders }];
+  },
   serverExternalPackages: [
     "@napi-rs/canvas",
     "pdfjs-dist",

@@ -24,6 +24,15 @@
 - `migrate`: one-shot Drizzle migration, gated before `web` starts. Production migrations require a verified PostAI database backup first.
 - Required host-specific settings and all secrets remain in the existing approved Dokploy secret/environment store or a root-only server-side file outside Git. Never commit `.env`, model credentials, production dumps or admin/encryption keys.
 
+## Single-process runtime assumptions
+
+Two protective mechanisms are intentionally in-process and are only correct while the topology runs **one** `web` replica (the current Compose/Dokploy single container with `output: standalone`):
+
+- `src/lib/rate-limit.ts` keeps sliding windows in a module-level `Map`: failed-login, public-tool, free-email and per-account AI limits reset on restart and do not aggregate across replicas.
+- `src/lib/system-settings.ts` caches resolved settings for 10 seconds and an admin PATCH only invalidates the cache in the process that handled it, so other replicas can serve (possibly stale) secrets for up to that TTL.
+
+Before scaling `web` beyond a single replica, move both behind a shared store (Redis or the database) behind the same signatures. Do not treat the in-memory limits as a security boundary against a distributed attacker; they are best-effort abuse throttling on top of per-account quotas.
+
 ## Host preflight findings and remaining gates
 
 An operator ran the read-only preflight on 2026-12-15. The supplied output verifies the short hostname as `CBHQ002`, Ubuntu 24.04.5, 4 CPU threads, 7.8 GiB RAM with 4.4 GiB available at that instant, 2 GiB swap with none used, about 165 GiB free on the Docker filesystem, and no NVIDIA GPU. The host clock reported NTP synchronized. Docker 29.10.1 and Compose 5.8.1 are present; `dokploy-network` is an attachable Swarm overlay.

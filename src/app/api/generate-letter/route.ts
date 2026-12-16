@@ -5,10 +5,14 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { generateLetterFromDocument } from "@/lib/letters/ai";
 import { formatLetterDate } from "@/lib/format";
 import { ProviderNotConfiguredError } from "@/lib/provider-errors";
+import { rateLimit } from "@/lib/rate-limit";
 import { OllamaBusyError, OllamaDocumentError } from "@/lib/ollama";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
+
+const AI_WINDOW_MS = 60 * 60 * 1000;
+const MAX_AI_PER_WINDOW = 40;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
@@ -59,6 +63,10 @@ function parseJsonField(value: FormDataEntryValue | null): unknown {
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return apiError("unauthorized", 401);
+
+  // AI/OCR runs are expensive: cap them per account (failed calls count too).
+  const limit = rateLimit(`ai-generate:${user.id}`, MAX_AI_PER_WINDOW, AI_WINDOW_MS);
+  if (!limit.allowed) return apiError("too_many_requests", 429);
 
   let form: FormData;
   try {

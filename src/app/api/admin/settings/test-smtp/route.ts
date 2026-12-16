@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** POST /api/admin/settings/test-smtp — verify SMTP connection and optionally send a test email. */
 export async function POST(req: Request) {
-  if (!(await isAdminAuthenticated())) return apiError("admin_unauthorized", 401);
+  if (!(await isAdminAuthenticated(req))) return apiError("admin_unauthorized", 401);
 
   const parsed = await parseBody(req, testSmtpSchema);
   if (!parsed.ok) return parsed.response;

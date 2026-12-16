@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { and, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, gt, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { adminSessions } from "@/db/schema";
 import { authCookieOptions, clearCookieOptions } from "@/lib/auth/cookies";
@@ -59,13 +59,23 @@ async function requestTokens(req?: Request) {
 
 export async function adminAccess(req?: Request): Promise<"cookie" | "tab" | null> {
   const { explicit, cookie } = await requestTokens(req);
-  const token = explicit ?? cookie;
-  const id = sessionId(token);
-  if (!id) return null;
-  const [active] = await db.select({ id: adminSessions.id }).from(adminSessions)
-    .where(and(eq(adminSessions.id, id), gt(adminSessions.expiresAt, new Date()))).limit(1);
-  if (!active) return null;
-  return cookie === token ? "cookie" : "tab";
+  const cookieId = sessionId(cookie);
+  const explicitId = sessionId(explicit);
+  const ids = [...new Set([cookieId, explicitId].filter((id): id is string => id !== null))];
+  if (!ids.length) return null;
+
+  const active = await db
+    .select({ id: adminSessions.id })
+    .from(adminSessions)
+    .where(and(inArray(adminSessions.id, ids), gt(adminSessions.expiresAt, new Date())));
+  const activeIds = new Set(active.map((row) => row.id));
+
+  // A valid cookie always wins so `cookieActive` keeps reporting the truth even
+  // when a tab/header credential was also presented; otherwise fall back to the
+  // preview credential (header or JSON body).
+  if (cookieId && activeIds.has(cookieId)) return "cookie";
+  if (explicitId && activeIds.has(explicitId)) return "tab";
+  return null;
 }
 
 export async function isAdminAuthenticated(req?: Request): Promise<boolean> {

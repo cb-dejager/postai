@@ -10,8 +10,8 @@ import { ollamaConfigurationFingerprint } from "@/lib/ollama";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-export async function POST() {
-  if (!(await isAdminAuthenticated())) return apiError("admin_unauthorized", 401);
+export async function POST(req: Request) {
+  if (!(await isAdminAuthenticated(req))) return apiError("admin_unauthorized", 401);
   const result = await testConfiguredOllamaConnection();
   if (result.success) {
     const verifiedAt = new Date();

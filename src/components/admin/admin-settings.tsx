@@ -92,6 +92,8 @@ export function AdminSettings() {
         setSmtpUser(data.smtpUser);
         setSmtpPass(data.smtpPassMasked);
         setMailFrom(data.mailFrom);
+        if (data.settingsEncryptionBroken && !cancelled)
+          toast.error(t("admin.encryptionBroken"));
       })
       .catch((err) => {
         if (!cancelled) toast.error(describeError(err, t));
@@ -240,6 +242,12 @@ export function AdminSettings() {
         title="Systeeminstellingen"
         description="Beheer OpenAI/Ollama, Stripe en SMTP. Ollama gebruikt uitsluitend de serverinterne OLLAMA_BASE_URL; providerwissels vallen niet automatisch terug op een andere dienst."
       />
+
+      {settings?.settingsEncryptionBroken ? (
+        <p role="alert" className="rounded-xl border border-[#be123c]/30 bg-[#fff1f2] p-4 text-xs font-medium text-[#be123c]">
+          {t("admin.encryptionBroken")}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSave} className="space-y-8">
         <Card id="openai" className="scroll-mt-24 space-y-6 p-6 sm:p-7">

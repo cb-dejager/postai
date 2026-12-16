@@ -14,8 +14,8 @@ import { encryptStoredSecret } from "@/lib/secure-settings";
 export const dynamic = "force-dynamic";
 
 /** GET /api/admin/settings — retrieve configuration status with masked secrets. */
-export async function GET() {
-  if (!(await isAdminAuthenticated()))
+export async function GET(req: Request) {
+  if (!(await isAdminAuthenticated(req)))
     return apiError("admin_unauthorized", 401);
   const dto = await getSystemSettingsDto();
   return NextResponse.json(dto, {
@@ -25,7 +25,7 @@ export async function GET() {
 
 /** PATCH /api/admin/settings — update Stripe & SMTP credentials directly via the dashboard. */
 export async function PATCH(req: Request) {
-  if (!(await isAdminAuthenticated()))
+  if (!(await isAdminAuthenticated(req)))
     return apiError("admin_unauthorized", 401);
 
   const parsed = await parseBody(req, systemSettingsUpdateSchema);
