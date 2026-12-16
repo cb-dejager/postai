@@ -9,7 +9,7 @@ readonly EXPECTED_HOST="one-cb"
 readonly EXPECTED_NETBIRD_IP="100.65.187.183"
 readonly OLLAMA_PORT="11434"
 readonly DROPIN_DIR="/etc/systemd/system/ollama.service.d"
-readonly DROPIN_FILE="$DROPIN_DIR/90-postai-netbird.conf"
+readonly DROPIN_FILE="$DROPIN_DIR/zz-postai-netbird.conf"
 
 usage() {
   cat <<'HELP'
@@ -26,10 +26,13 @@ systemd drop-in orders Ollama after the existing NetBird service/network-online.
 Apply requires confirmation that the NetBird management policy permits the
 intended CBHQ002 -> one-cb TCP/11434 flow. The helper does not modify NetBird,
 firewall rules, PostAI/Dokploy, other services, installed models, or model
-selection. It refuses to overwrite an existing drop-in and requires Ollama to
-be idle before the service restart. No model is loaded or inference run.
+selection. It refuses to overwrite an existing same-name drop-in, verifies
+that its zz-prefixed override is the last-loaded unit drop-in and that the
+effective OLLAMA_HOST is the intended private address, and requires Ollama to
+be idle before restart. It overrides only OLLAMA_HOST; earlier administrator
+drop-ins remain untouched. No model is loaded or inference run.
 
-Rollback: remove only /etc/systemd/system/ollama.service.d/90-postai-netbird.conf,
+Rollback: remove only /etc/systemd/system/ollama.service.d/zz-postai-netbird.conf,
 run systemctl daemon-reload, then restart ollama.service. This restores the
 previous service environment; verify the API is loopback-only afterwards.
 HELP
@@ -125,12 +128,34 @@ Environment="OLLAMA_HOST=${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}"
 EOF
 chmod 0644 "$DROPIN_FILE"
 
-rollback_dropin() {
+remove_dropin() {
   rm -f "$DROPIN_FILE"
   systemctl daemon-reload || true
+}
+rollback_dropin() {
+  remove_dropin
   systemctl restart ollama.service || true
 }
-if ! systemctl daemon-reload || ! systemctl restart ollama.service; then
+if ! systemctl daemon-reload; then
+  remove_dropin
+  fail "systemd rejected the new drop-in; it was removed before restarting Ollama."
+fi
+
+dropin_paths="$(systemctl show ollama.service --property=DropInPaths --value 2>/dev/null || true)"
+last_dropin="${dropin_paths##* }"
+if [[ "$last_dropin" != "$DROPIN_FILE" ]]; then
+  remove_dropin
+  fail "The new drop-in is not the last-loaded Ollama override; no service restart was attempted."
+fi
+
+effective_environment="$(systemctl show ollama.service --property=Environment --value 2>/dev/null || true)"
+effective_ollama_host="$(tr ' ' '\n' <<<"$effective_environment" | sed -n 's/^OLLAMA_HOST=//p' | tail -n 1)"
+if [[ "$effective_ollama_host" != "${EXPECTED_NETBIRD_IP}:${OLLAMA_PORT}" ]]; then
+  remove_dropin
+  fail "systemd's effective OLLAMA_HOST is not the approved NetBird address; the drop-in was removed without restarting Ollama."
+fi
+
+if ! systemctl restart ollama.service; then
   rollback_dropin
   fail "Ollama restart failed; the new drop-in was removed and the previous service config restored where possible."
 fi

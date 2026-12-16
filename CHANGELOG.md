@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Respect existing Ollama systemd drop-in ordering
+
+- Operator's first guarded apply failed closed and rolled back. Read-only output showed an existing `bind-localhost.conf` loaded after the helper's `90-postai-netbird.conf`, leaving Ollama healthy and loopback-only. No public listener or persistent helper drop-in remained.
+- Updated the helper to use a later `zz-postai-netbird.conf`, verify systemd loads it last and resolves the effective `OLLAMA_HOST` to the approved NetBird address before restarting Ollama. Existing administrator drop-ins remain untouched; conflict means remove the new file and do not restart.
+- The revised helper has not yet been copied to or run on one-cb. Ollama remains loopback-only.
+
 ## 2026-12-16 — Guarded one-cb Ollama private-bind helper (not run on host)
 
 - Added `scripts/postai-one-cb-ollama-netbird-bind.sh`. Its default mode is read-only; explicit `--apply --confirm-netbird-policy` writes one systemd drop-in to bind the existing native Ollama service to the verified private NetBird IPv4 only, restarts only `ollama.service`, then verifies the listener and GET-only API. It fails closed on wrong host, unexpected listener, loaded model, existing administrator drop-in, or wildcard exposure. It does not alter firewall/NetBird policy, models, PostAI/Dokploy, or other services.
