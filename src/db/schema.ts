@@ -19,7 +19,8 @@ import type {
 
 /**
  * PostAI database schema (PostgreSQL via Drizzle ORM).
- * Apply with: npx drizzle-kit push
+ * Apply reviewed, version-controlled changes with: npm run db:migrate
+ * Never use drizzle-kit push against production.
  */
 
 export const users = pgTable("users", {

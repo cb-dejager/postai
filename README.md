@@ -24,7 +24,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Gebruik nooit `drizzle-kit push` tegen productie. De huidige baseline-migratie is nog niet op PostgreSQL getest; valideer die eerst op een geïsoleerde lege testdatabase.
+Gebruik nooit `drizzle-kit push` tegen productie. De versiebeheerste migratiereeks wordt in CI op een geïsoleerde PostgreSQL 16-testdatabase toegepast via de Playwright global setup. Test schemawijzigingen lokaal alleen op een aparte database waarvan de naam eindigt op `_test`; bekijk SQL-migraties voordat je ze op een andere omgeving toepast.
 
 Op `/` opent **Probeer de demo** de gedeelde voorbeeldwerkruimte (`demo@postai.app` / `demo1234`). Gebruik hier alleen fictieve gegevens. Voor dit account worden OpenAI en Stripe niet aangeroepen, ook wanneer er live sleutels staan. De envelop opent een lokale voorbeeldbrief zonder login.
 
