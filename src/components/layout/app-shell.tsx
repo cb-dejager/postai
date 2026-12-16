@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BookOpenText,
   Building2,
@@ -58,6 +58,16 @@ function Workspace({ user, children }: { user: SessionUser; children: ReactNode 
   const { t, locale } = useI18n();
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Escape closes the mobile/tablet drawer, matching the public navigation.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") setDrawerOpen(false);
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [drawerOpen]);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -220,7 +230,12 @@ function Workspace({ user, children }: { user: SessionUser; children: ReactNode 
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside className="animate-toast-in absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col border-r border-line bg-white shadow-[0_26px_70px_-24px_#16151a57]">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("nav.sectionMain")}
+            className="animate-toast-in absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col border-r border-line bg-white shadow-[0_26px_70px_-24px_#16151a57]"
+          >
             <div className="flex h-[4.5rem] items-center justify-between border-b border-line px-4">
               <BrandMark compact />
               <button

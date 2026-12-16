@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowRight, BookOpenText, ChevronRight, Clock, FileText, Info, Mail, Package, RefreshCw, Send, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useAppUser } from "@/components/auth/app-session";
+import { PasskeyPrompt } from "@/components/auth/passkey-prompt";
 import { useCollection } from "@/hooks/use-collection";
 import { DashboardAgenda } from "@/components/agenda/dashboard-agenda";
 import { useProfile } from "@/hooks/use-profile";
@@ -63,6 +64,8 @@ export function DashboardView({ userName }: { userName?: string }) {
           </Link>
         </div>
       ) : null}
+
+      <PasskeyPrompt />
 
       {unavailable ? <EmptyState icon={RefreshCw} title={t("err.generic")} action={<Button onClick={() => { void letters.reload(); void orders.reload(); }}>{t("common.retry")}</Button>} /> : (
         <>

@@ -16,6 +16,11 @@ import { useI18n } from "@/i18n/provider";
 import { Button, Field, Input } from "@/components/ui";
 import { PasswordInput } from "@/components/auth/password-input";
 import { useSignIn } from "@/hooks/use-sign-in";
+import { startAuthentication, browserSupportsPasskeys } from "@simplewebauthn/browser";
+import { PasskeySignupDialog } from "@/components/auth/passkey-signup-dialog";
+import { establishSession } from "@/lib/auth/client-session";
+import { errorKey, type MessageKey } from "@/i18n/messages";
+import type { SessionUser } from "@/lib/types";
 import {
   api,
   ApiError,
@@ -41,6 +46,12 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const isRegister = mode === "register";
+  const [loginStep, setLoginStep] = useState<"email" | "passkey" | "password">("email");
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [passkeyPending, setPasskeyPending] = useState(false);
+  const [passkeyFailed, setPasskeyFailed] = useState(false);
+  const [flowError, setFlowError] = useState<MessageKey | null>(null);
   const demoEnabled = process.env.NODE_ENV !== "production";
   const hasSocial = Boolean(social?.google || social?.apple);
 
@@ -62,9 +73,90 @@ export function AuthForm({
     return () => controller.abort();
   }, [next, router, pending]);
 
+  const shownError = error ?? flowError;
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    void signIn(mode, { email, password, name: isRegister ? name : undefined });
+    if (isRegister) {
+      void signIn("register", { email, password, name });
+      return;
+    }
+    if (loginStep === "email") {
+      void continueWithEmail();
+      return;
+    }
+    if (loginStep === "password") {
+      void signIn("login", { email, password });
+    }
+    // The passkey step signs in automatically; it has no submit button.
+  }
+
+  /** Email-first routing: unknown → sign-up overlay, known → passkey or password. */
+  async function continueWithEmail() {
+    if (checkingEmail) return;
+    setCheckingEmail(true);
+    clearError();
+    setFlowError(null);
+    const normalized = email.trim().toLowerCase();
+    try {
+      const status = await api<{ exists: boolean; hasPasskey: boolean }>(
+        "/api/auth/passkey/email-check",
+        { method: "POST", json: { email: normalized }, cookieOnly: true },
+      );
+      if (!status.exists) {
+        if (!(await browserSupportsPasskeys())) {
+          router.push(`/login?mode=register&next=${encodeURIComponent(next)}`);
+          return;
+        }
+        setSignupOpen(true);
+        return;
+      }
+      if (status.hasPasskey && (await browserSupportsPasskeys())) {
+        setLoginStep("passkey");
+        void runPasskeyLogin();
+        return;
+      }
+      setLoginStep("password");
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : "generic";
+      setFlowError(errorKey(code));
+    } finally {
+      setCheckingEmail(false);
+    }
+  }
+
+  async function runPasskeyLogin() {
+    setPasskeyPending(true);
+    setPasskeyFailed(false);
+    clearError();
+    try {
+      const status = await api<{
+        available: boolean;
+        options?: Parameters<typeof startAuthentication>[0]["optionsJSON"];
+      }>("/api/auth/passkey/login/options", {
+        method: "POST",
+        json: { email: email.trim().toLowerCase() },
+        cookieOnly: true,
+      });
+      if (!status.available || !status.options) {
+        setLoginStep("password");
+        return;
+      }
+      const response = await startAuthentication({ optionsJSON: status.options });
+      const result = await api<{ ok: boolean; token: string; user: SessionUser }>(
+        "/api/auth/passkey/login",
+        { method: "POST", json: { email: email.trim().toLowerCase(), response }, cookieOnly: true },
+      );
+      if (!result.token || !result.user?.id) throw new ApiError("generic", 502);
+      await establishSession(result.token, result.user);
+      router.replace(next);
+    } catch {
+      // Cancellation (NotAllowedError) and API failures both land here: show
+      // the fallback options instead of trapping the user.
+      setPasskeyFailed(true);
+    } finally {
+      setPasskeyPending(false);
+    }
   }
 
   return (
@@ -113,28 +205,97 @@ export function AuthForm({
                 </div>
               </Field>
             )}
-            <Field label={t("auth.email")} htmlFor="auth-email">
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-mute"
-                  aria-hidden
-                />
-                <Input
-                  id="auth-email"
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  className="h-12 pl-11"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+            {isRegister || loginStep === "email" ? (
+              <Field label={t("auth.email")} htmlFor="auth-email">
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-mute"
+                    aria-hidden
+                  />
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    className="h-12 pl-11"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+              </Field>
+            ) : null}
+
+            {!isRegister && loginStep === "password" ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-2.5">
+                <span className="truncate text-sm text-ink-2">{email}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearError();
+                    setLoginStep("email");
+                  }}
+                  className="shrink-0 text-xs font-semibold text-accent hover:text-accent-deep"
+                >
+                  {t("auth.otherEmail")}
+                </button>
               </div>
-            </Field>
+            ) : null}
+
+            {!isRegister && loginStep === "passkey" ? (
+              <div className="space-y-3 rounded-2xl border border-line bg-paper p-4 text-center">
+                <p className="text-sm font-semibold text-ink">{t("auth.passkeyTitle")}</p>
+                <p className="text-xs leading-relaxed text-mute">
+                  {passkeyPending ? t("auth.passkeyPending") : t("auth.passkeyText")}
+                </p>
+                {passkeyFailed ? (
+                  <p role="alert" className="text-xs font-medium text-rose-700">
+                    {t("auth.passkeyFailed")}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={passkeyPending}
+                    onClick={() => void runPasskeyLogin()}
+                  >
+                    {t("auth.passkeyRetry")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={passkeyPending}
+                    onClick={() => {
+                      clearError();
+                      setPasskeyFailed(false);
+                      setLoginStep("password");
+                    }}
+                  >
+                    {t("auth.usePassword")}
+                  </Button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearError();
+                    setPasskeyFailed(false);
+                    setLoginStep("email");
+                  }}
+                  className="text-xs font-semibold text-accent underline underline-offset-2"
+                >
+                  {t("auth.otherEmail")}
+                </button>
+              </div>
+            ) : null}
+            {isRegister || loginStep === "password" ? (
             <Field
               label={t("auth.password")}
               htmlFor="auth-password"
               hint={isRegister ? t("auth.passwordHint") : undefined}
+              className={isRegister || loginStep === "password" ? undefined : "hidden"}
             >
               <PasswordInput
                 id="auth-password"
@@ -150,13 +311,14 @@ export function AuthForm({
                 }}
               />
             </Field>
-            {error && (
+            ) : null}
+            {shownError && (
               <div
                 role="alert"
                 className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-800"
               >
-                <p>{t(error)}</p>
-                {error === "err.cookies_blocked" && (
+                <p>{t(shownError)}</p>
+                {shownError === "err.cookies_blocked" && (
                   <a
                     className="mt-1 inline-flex items-center gap-1 font-bold underline"
                     href={window.location.href}
@@ -169,16 +331,22 @@ export function AuthForm({
                 )}
               </div>
             )}
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              loading={pending === mode}
-              disabled={pending !== null}
-            >
-              {isRegister ? t("auth.submitRegister") : t("auth.submitLogin")}
-              <ArrowRight className="size-4" aria-hidden />
-            </Button>
+            {isRegister || loginStep !== "passkey" ? (
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full"
+                loading={pending === mode || checkingEmail}
+                disabled={pending !== null || checkingEmail}
+              >
+                {isRegister
+                  ? t("auth.submitRegister")
+                  : loginStep === "email"
+                    ? t("auth.continueBtn")
+                    : t("auth.submitLogin")}
+                <ArrowRight className="size-4" aria-hidden />
+              </Button>
+            ) : null}
           </form>
           {hasSocial && (
             <>
@@ -264,6 +432,8 @@ export function AuthForm({
               disabled={pending !== null}
               onClick={() => {
                 clearError();
+                setLoginStep("email");
+                setPasskeyFailed(false);
                 setMode(isRegister ? "login" : "register");
               }}
               className="font-semibold text-accent hover:text-accent-deep"
@@ -273,6 +443,18 @@ export function AuthForm({
                 : t("auth.switchToRegister")}
             </button>
           </p>
+
+          {signupOpen && !isRegister ? (
+            <PasskeySignupDialog
+              email={email.trim().toLowerCase()}
+              next={next}
+              onClose={() => setSignupOpen(false)}
+              onLegacyRegister={() => {
+                setSignupOpen(false);
+                setMode("register");
+              }}
+            />
+          ) : null}
         </div>
         {isRegister && (
           <Link

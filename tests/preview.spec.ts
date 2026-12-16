@@ -180,8 +180,11 @@ test("mobile navigation and public example work without authentication", async (
 
 test("regular login uses the cookie and all main mobile views fit", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/login");
+  await page.goto("/login", { waitUntil: "networkidle" });
   await page.locator("#auth-email").fill("demo@postai.app");
+  await page.locator("form button[type=submit]").click();
+  // Known e-mail without a passkey → the password step appears.
+  await expect(page.locator("#auth-password")).toBeVisible();
   await page.locator("#auth-password").fill("demo1234");
   await page.locator("form button[type=submit]").click();
   await expect(page.getByRole("heading", { name: "Hallo, Jan" })).toBeVisible();

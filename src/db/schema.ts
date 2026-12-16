@@ -325,6 +325,22 @@ export const systemSettings = pgTable("system_settings", {
     .defaultNow(),
 });
 
+/** WebAuthn passkey credentials (one row per authenticator). */
+export const webauthnCredentials = pgTable("webauthn_credentials", {
+  /** base64url credential id — the authenticator's unique handle. */
+  id: varchar("id", { length: 255 }).primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** COSE public key bytes, base64url encoded. */
+  publicKey: text("public_key").notNull(),
+  counter: integer("counter").notNull().default(0),
+  transports: varchar("transports", { length: 100 }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type UserRow = typeof users.$inferSelect;
 export type LetterRow = typeof letters.$inferSelect;
 export type ContactRow = typeof contacts.$inferSelect;
