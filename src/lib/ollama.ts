@@ -303,6 +303,8 @@ async function prepareWithStirling(
       : `${fileName}.${document.mimeType === "image/jpeg" ? "jpg" : document.mimeType.slice(6)}`;
     const form = new FormData();
     appendUpload(form, { buffer: document.buffer, mimeType: document.mimeType, fileName: imageName });
+    form.append("fitOption", "maintainAspectRatio");
+    form.append("autoRotate", "true");
     pdfBuffer = await postStirlingPdf(base, "/api/v1/convert/img/pdf", form);
   } else {
     throw new OllamaDocumentError("ollama_document_invalid");
