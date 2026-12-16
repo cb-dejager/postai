@@ -168,6 +168,8 @@ export interface SessionUser {
 }
 
 export interface SystemSettingsDto {
+  /** Stored provider secrets could not be decrypted with the current key. */
+  settingsEncryptionBroken: boolean;
   aiProvider: "openai" | "ollama";
   ollamaConfigured: boolean;
   ollamaModel: string;

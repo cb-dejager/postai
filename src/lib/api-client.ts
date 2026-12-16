@@ -1,6 +1,8 @@
 import { errorKey, type MessageKey } from "@/i18n/messages";
 
 export const USER_SESSION_HEADER = "x-postai-session";
+/** Mirrors ADMIN_HEADER in src/lib/auth/admin.ts (preview gateways may drop it). */
+export const ADMIN_SESSION_HEADER = "x-postai-admin";
 
 /**
  * Only used when a verified sign-in cookie did not round-trip. In sandboxed
@@ -53,7 +55,9 @@ export class ApiError extends Error {
 
 type ApiInit = Omit<RequestInit, "body"> & { json?: unknown; body?: BodyInit | null; cookieOnly?: boolean };
 
-/** Same-origin JSON API. Admin credentials are supplied only by the dedicated admin client. */
+/** Same-origin JSON API. User credentials come from the session store; admin
+ * requests additionally carry the tab credential so every admin route (not just
+ * the print queue) works when the preview proxy drops cookies. */
 export async function api<T = unknown>(url: string, init: ApiInit = {}): Promise<T> {
   const { json, headers: initHeaders, body: initBody, cookieOnly, ...rest } = init;
   const headers = new Headers(initHeaders);
@@ -66,6 +70,10 @@ export async function api<T = unknown>(url: string, init: ApiInit = {}): Promise
   if (!cookieOnly && url.startsWith("/api/") && !url.startsWith("/api/admin/")) {
     const token = userToken.get();
     if (token && !headers.has(USER_SESSION_HEADER)) headers.set(USER_SESSION_HEADER, token);
+  }
+  if (!cookieOnly && url.startsWith("/api/admin/")) {
+    const token = adminToken.get();
+    if (token && !headers.has(ADMIN_SESSION_HEADER)) headers.set(ADMIN_SESSION_HEADER, token);
   }
   const response = await fetch(url, {
     ...rest,

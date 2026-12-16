@@ -1121,6 +1121,10 @@ export const messages = {
     nl: "Systeeminstellingen succesvol opgeslagen in de database.",
     de: "Systemeinstellungen erfolgreich in der Datenbank gespeichert.",
   },
+  "admin.encryptionBroken": {
+    nl: "Opgeslagen geheimen konden niet worden ontsleuteld met de huidige POSTAI_SETTINGS_ENCRYPTION_KEY. Vul de sleutel opnieuw in of voer nieuwe waarden in om ze te overschrijven.",
+    de: "Gespeicherte Geheimnisse konnten mit dem aktuellen POSTAI_SETTINGS_ENCRYPTION_KEY nicht entschlüsselt werden. Geben Sie den Schlüssel erneut ein oder überschreiben Sie die Werte mit neuen Eingaben.",
+  },
   "admin.tabPrint": { nl: "Printwachtrij", de: "Druckwarteschlange" },
   "admin.tabSettings": {
     nl: "Systeem & Credentials",
@@ -1584,6 +1588,18 @@ export const messages = {
   "err.too_many_requests": {
     nl: "Te veel e-mails in korte tijd. Probeer het over een uur opnieuw.",
     de: "Zu viele E-Mails in kurzer Zeit. Bitte versuchen Sie es in einer Stunde erneut.",
+  },
+  "err.rate_limited": {
+    nl: "Even geduld: te veel verzoeken in korte tijd. Probeer het straks opnieuw.",
+    de: "Bitte warten: zu viele Anfragen in kurzer Zeit. Versuchen Sie es später erneut.",
+  },
+  "err.login_locked": {
+    nl: "Te veel inlogpogingen. Probeer het over 15 minuten opnieuw.",
+    de: "Zu viele Anmeldeversuche. Bitte versuchen Sie es in 15 Minuten erneut.",
+  },
+  "err.admin_locked": {
+    nl: "Te veel foute admin-wachtwoorden. Wacht 15 minuten en probeer opnieuw.",
+    de: "Zu viele falsche Admin-Passwörter. Bitte 15 Minuten warten und erneut versuchen.",
   },
   // ── Landing: forms + free email ──────────────────────────
   "landing.formEyebrow": {

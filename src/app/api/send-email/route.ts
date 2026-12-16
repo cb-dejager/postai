@@ -74,38 +74,58 @@ export async function POST(req: Request) {
   if (isProduction() && !smtpActive)
     return apiError("provider_not_configured", 503);
 
-  // Quota check
+  // Quota: Pro is unlimited, otherwise one email credit or one free email is
+  // consumed. The deduction is a single conditional UPDATE so concurrent
+  // requests can never push an account past its allowance.
   const isPro = user.plan === "pro";
-  const hasCredits = (user.emailCredits ?? 0) > 0;
+  const hadCredits = (user.emailCredits ?? 0) > 0;
   const freeUsed = user.freeEmailsUsed ?? 0;
-  const canSendFree = freeUsed < FREE_EMAILS_PER_ACCOUNT;
 
-  if (!isPro && !hasCredits && !canSendFree) {
-    return NextResponse.json(
-      {
-        error: "email_quota_exceeded",
-        quotaExceeded: true,
-        freeEmailsUsed: freeUsed,
-        freeEmailsMax: FREE_EMAILS_PER_ACCOUNT,
-      },
-      { status: 402 },
-    );
+  if (!isPro) {
+    const deducted = hadCredits
+      ? await db
+          .update(users)
+          .set({ emailCredits: sql`GREATEST(0, ${users.emailCredits} - 1)` })
+          .where(and(eq(users.id, user.id), sql`${users.emailCredits} > 0`))
+          .returning({ emailCredits: users.emailCredits })
+      : await db
+          .update(users)
+          .set({ freeEmailsUsed: sql`${users.freeEmailsUsed} + 1` })
+          .where(and(
+            eq(users.id, user.id),
+            sql`${users.freeEmailsUsed} < ${FREE_EMAILS_PER_ACCOUNT}`,
+          ))
+          .returning({ freeEmailsUsed: users.freeEmailsUsed });
+
+    if (deducted.length === 0) {
+      // Either the account ran out concurrently or another request used the
+      // last credit — report the quota instead of sending anyway.
+      return NextResponse.json(
+        {
+          error: "email_quota_exceeded",
+          quotaExceeded: true,
+          freeEmailsUsed: Math.max(freeUsed, FREE_EMAILS_PER_ACCOUNT),
+          freeEmailsMax: FREE_EMAILS_PER_ACCOUNT,
+        },
+        { status: 402 },
+      );
+    }
   }
 
-  // Deduct allowance in database
-  if (!isPro) {
-    if (hasCredits) {
+  const refundAllowance = async () => {
+    if (isPro) return;
+    if (hadCredits) {
       await db
         .update(users)
-        .set({ emailCredits: sql`GREATEST(0, ${users.emailCredits} - 1)` })
+        .set({ emailCredits: sql`${users.emailCredits} + 1` })
         .where(eq(users.id, user.id));
     } else {
       await db
         .update(users)
-        .set({ freeEmailsUsed: sql`${users.freeEmailsUsed} + 1` })
+        .set({ freeEmailsUsed: sql`GREATEST(0, ${users.freeEmailsUsed} - 1)` })
         .where(eq(users.id, user.id));
     }
-  }
+  };
 
   // Development-only example accounts and missing dev SMTP remain visibly simulated.
   if (!smtpActive || user.email === "demo@postai.app") {
@@ -115,7 +135,7 @@ export async function POST(req: Request) {
         demo: true,
         freeEmailsRemaining: isPro
           ? null
-          : hasCredits
+          : hadCredits
             ? null
             : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
       },
@@ -138,13 +158,16 @@ export async function POST(req: Request) {
         demo,
         freeEmailsRemaining: isPro
           ? null
-          : hasCredits
+          : hadCredits
             ? null
             : Math.max(0, FREE_EMAILS_PER_ACCOUNT - (freeUsed + 1)),
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
+    // The allowance was deducted before the send attempt: give it back so a
+    // transient SMTP failure never costs a paid credit or a free email.
+    await refundAllowance().catch(() => undefined);
     console.error(
       "[send-email] delivery failed",
       error instanceof Error ? error.message : "unknown",

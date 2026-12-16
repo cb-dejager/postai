@@ -1,5 +1,11 @@
 node_modules/
 .next/
+# Supplied source archive and one-off patch scripts stay on disk (see DECISIONS.md)
+# but are not tracked; they only bloat the clone and confuse contributors.
+*.zip
+*.zip.sha256
+tmp-ld.py
+.DS_Store
 *.tsbuildinfo
 .env*
 !.env.example

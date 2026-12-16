@@ -9,6 +9,7 @@ import { LOCALE_COOKIE, isLocale } from "@/i18n/messages";
 import {
   activatePro,
   addEmailCredits,
+  markOrderCancelled,
   markOrderPaid,
   resolveStripe,
 } from "@/lib/payments";
@@ -66,6 +67,11 @@ export async function POST(req: Request) {
   // Simulated checkout exists only for local development, never in production.
   const stripe = !isProduction() && user.email === "demo@postai.app" ? null : resolvedStripe;
   const locale = await stripeLocale();
+
+  // If anything fails after the order row and the letter status were written,
+  // roll both back so a Stripe error never leaves an orphan pending order or a
+  // letter stuck in "ordered".
+  let createdOrderId: string | null = null;
 
   try {
     if (parsed.data.kind === "subscription") {
@@ -207,6 +213,7 @@ export async function POST(req: Request) {
         },
       })
       .returning();
+    createdOrderId = order.id;
 
     await db
       .update(letters)
@@ -257,6 +264,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
+    if (createdOrderId) {
+      // Cancels the pending order and returns the letter to "ready".
+      await markOrderCancelled(createdOrderId).catch(() => undefined);
+    }
     console.error("[checkout] failed to create session", error);
     return apiError("checkout_failed", 500);
   }

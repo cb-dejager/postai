@@ -8,8 +8,8 @@ import { invalidateSettingsCache, testOpenAIConnection } from "@/lib/system-sett
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
-  if (!(await isAdminAuthenticated())) return apiError("admin_unauthorized", 401);
+export async function POST(req: Request) {
+  if (!(await isAdminAuthenticated(req))) return apiError("admin_unauthorized", 401);
   const result = await testOpenAIConnection();
   if (result.success) {
     const verifiedAt = new Date();
