@@ -1,10 +1,11 @@
 /* PostAI PWA: cache fingerprinted app assets, fixed public images/icons, and a data-free offline page. */
 const CACHE_PREFIX = "postai-static-";
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const OFFLINE_URL = "/offline.html";
+const OFFLINE_LOGO = "/logo/collabrains-logo.png";
 const MAX_STATIC_ENTRIES = 100;
 const STATIC_PATH = /^\/_next\/static\/(?!development\/|webpack\/)/;
-const ICON_PATH = /^\/logo\/icons\/[a-z0-9-]+\.png$/i;
+const ICON_PATH = /^\/logo\/(?:icons\/)?[a-z0-9-]+\.png$/i;
 // Only committed public image files are in /images/; dynamic/private data lives under /api/ and is never handled here.
 const IMAGE_PATH = /^\/images\/[a-z0-9._-]+\.(?:png|jpe?g|webp|avif|gif)$/i;
 
@@ -12,6 +13,12 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.add(new Request(OFFLINE_URL, { cache: "reload" }));
+    // The offline page shows the logo; precache it so it renders without a network.
+    try {
+      await cache.add(new Request(OFFLINE_LOGO, { cache: "reload" }));
+    } catch {
+      // Never let a missing image break the service worker install.
+    }
     await self.skipWaiting();
   })());
 });

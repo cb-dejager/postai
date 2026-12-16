@@ -557,6 +557,20 @@ export const messages = {
     de: "Straße + Hausnummer",
   },
   "field.recipientLine2": { nl: "Postcode + plaats", de: "PLZ + Ort" },
+  "field.recipientAddress": { nl: "Adres ontvanger", de: "Adresse des Empfängers" },
+  "field.recipientEdit": { nl: "Adres bewerken", de: "Adresse bearbeiten" },
+  "field.recipientAddressEmpty": {
+    nl: "Nog geen adres. Tik op het potlood om het in te vullen.",
+    de: "Noch keine Adresse. Tippen Sie auf den Stift, um sie einzutragen.",
+  },
+  "field.recipientAddressPlaceholder": {
+    nl: "Naam\nStraat 12\n1234 AB Plaats",
+    de: "Name\nMusterstraße 12\n12345 Berlin",
+  },
+  "field.recipientAddressHint": {
+    nl: "Typ of plak het volledige adres — naam, straat en postcode/plaats. Nederlandse en Duitse adressen worden herkend en ingedeeld.",
+    de: "Adresse eingeben oder einfügen — Name, Straße und PLZ/Ort. Niederländische und deutsche Adressen werden erkannt und zugeordnet.",
+  },
   "field.reference": { nl: "Referentie / kenmerk", de: "Referenz / Zeichen" },
   "field.subject": { nl: "Onderwerp", de: "Betreff" },
   "field.body": { nl: "Brieftekst", de: "Brieftext" },
@@ -630,6 +644,22 @@ export const messages = {
   "gen.demoBanner": {
     nl: "Voorbeeldmodus: dit is een voorbeeldantwoord. Je upload is niet door AI uitgelezen.",
     de: "Beispielmodus: Dies ist eine Musterantwort. Ihre Datei wurde nicht von der KI analysiert.",
+  },
+  "gen.welcomeKicker": { nl: "Nieuw document", de: "Neues Dokument" },
+  "gen.welcomeTitle": { nl: "Wat wil je doen?", de: "Was möchten Sie tun?" },
+  "gen.welcomeSub": {
+    nl: "Kies wat je vandaag wilt maken. Je stapt daarna stap voor stap door het proces heen.",
+    de: "Wählen Sie, was Sie heute erstellen möchten. Danach gehen Sie Schritt für Schritt durch den Prozess.",
+  },
+  "gen.welcomeLetter": { nl: "Brief versturen", de: "Brief verschicken" },
+  "gen.welcomeLetterDesc": {
+    nl: "De AI schrijft je brief op maat; jij kiest de ontvanger, de verzending en de betaling.",
+    de: "Die KI schreibt Ihren Brief individuell; Sie wählen Empfänger, Versand und Bezahlung.",
+  },
+  "gen.welcomeForm": { nl: "Formulier invullen", de: "Formular ausfüllen" },
+  "gen.welcomeFormDesc": {
+    nl: "Upload een formulier of kies een voorbeeld — wij vullen je gegevens netjes in.",
+    de: "Formular hochladen oder ein Beispiel wählen — wir füllen Ihre Daten sauber ein.",
   },
   "gen.profileMissing": {
     nl: "Je profiel is nog niet compleet. Vul je naam en adres in bij Mijn gegevens.",
@@ -1478,6 +1508,10 @@ export const messages = {
   "form.emptyValue": {
     nl: "Leeg laten of zelf invullen…",
     de: "Leer lassen oder selbst ausfüllen…",
+  },
+  "form.suspiciousValue": {
+    nl: "Deze waarde lijkt de naam van een ander veld — controleer of dit klopt.",
+    de: "Dieser Wert sieht aus wie die Bezeichnung eines anderen Feldes — bitte prüfen.",
   },
   "form.addField": { nl: "Veld toevoegen", de: "Feld hinzufügen" },
   "form.removeField": { nl: "Veld verwijderen", de: "Feld entfernen" },

@@ -64,7 +64,7 @@ export function OrdersList() {
         title={t("orders.title")}
         description={t("orders.subtitle")}
         actions={
-          <LinkButton href="/generator" variant="outline" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
+          <LinkButton href="/generator?mode=letter" variant="outline" icon={<Plus className="h-4 w-4" aria-hidden="true" />}>
             {t("nav.generator")}
           </LinkButton>
         }
@@ -91,7 +91,7 @@ export function OrdersList() {
           icon={Truck}
           title={t("orders.empty")}
           description={t("orders.emptyText")}
-          action={<LinkButton href="/generator">{t("nav.generator")}</LinkButton>}
+          action={<LinkButton href="/generator?mode=letter">{t("nav.generator")}</LinkButton>}
         />
       ) : (
         <Card className="overflow-hidden">

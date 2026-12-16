@@ -6,6 +6,7 @@ import {
 } from "@/lib/provider-errors";
 import { getResolvedSettings, isProviderRecentlyVerified } from "@/lib/system-settings";
 import { extractOllamaDocumentText, ollamaStructured, prepareDocumentWithStirling } from "@/lib/ollama";
+import { repairFields } from "@/lib/letters/field-guard";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 
@@ -152,6 +153,11 @@ function withIds(rows: Array<{ label: string; value: string }>): FilledField[] {
   }));
 }
 
+/** Strip label/value misalignment before any fill result reaches the client. */
+function repairFilledForm(form: FilledForm): FilledForm {
+  return { ...form, fields: repairFields(form.fields, { title: form.title }) };
+}
+
 /** Deterministic, clearly marked sample. Prefills only profile data + instruction-derived extras. */
 function buildDemoForm(
   input: FillFormInput,
@@ -228,7 +234,7 @@ export async function fillFormFromDocument(
       .update(input.document.buffer)
       .digest("hex");
     const sampleKind = hash === MIETER_SAMPLE_HASH ? ("mieter" as const) : null;
-    return { form: buildDemoForm(input, sampleKind), demo: true };
+    return { form: repairFilledForm(buildDemoForm(input, sampleKind)), demo: true };
   }
 
   if (useOllama) {
@@ -241,7 +247,7 @@ export async function fillFormFromDocument(
     });
     if (!parsed.fields.length) throw new Error("No form fields returned");
     return {
-      form: {
+      form: repairFilledForm({
         title: parsed.form_title.slice(0, 200) || "Formular",
         language: parsed.form_language,
         recipient: {
@@ -255,7 +261,7 @@ export async function fillFormFromDocument(
           value: field.value.slice(0, 500),
         }))),
         summary: parsed.summary,
-      },
+      }),
       demo: false,
     };
   }
@@ -296,7 +302,7 @@ export async function fillFormFromDocument(
   }
 
   return {
-    form: {
+    form: repairFilledForm({
       title: parsed.form_title.slice(0, 200) || "Formular",
       language: parsed.form_language,
       recipient: {
@@ -312,7 +318,7 @@ export async function fillFormFromDocument(
         })),
       ),
       summary: parsed.summary,
-    },
+    }),
     demo: false,
   };
 }

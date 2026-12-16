@@ -46,7 +46,7 @@ export function DashboardView({ userName }: { userName?: string }) {
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.04em] text-ink sm:text-[2.4rem]">{t("dash.greeting", { name: firstName })}</h1>
           <p className="mt-2 text-sm leading-relaxed text-mute sm:text-[15px]">{t("dash.subtitle")}</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            <LinkButton href="/generator" icon={<Sparkles className="size-4" aria-hidden />} className="max-sm:w-full">{t("dash.quickNew")}</LinkButton>
+            <LinkButton href="/generator?mode=letter" icon={<Sparkles className="size-4" aria-hidden />} className="max-sm:w-full">{t("dash.quickNew")}</LinkButton>
             <LinkButton href="/sjablonen" variant="outline" icon={<BookOpenText className="size-4 text-accent" aria-hidden />} className="max-sm:w-full">{t("dash.quickTemplates")}</LinkButton>
           </div>
         </div>
@@ -84,7 +84,7 @@ export function DashboardView({ userName }: { userName?: string }) {
             <Card className="min-w-0 p-5 sm:p-6">
               <ListTitle label={t("dash.recentLetters")} href="/brieven" />
               {letters.isLoading ? <ListSkeleton /> : letters.items.length === 0 ? (
-                <EmptyState icon={FileText} title={t("letters.empty")} description={t("letters.emptyText")} action={<LinkButton size="sm" href="/generator">{t("nav.generator")}</LinkButton>} />
+                <EmptyState icon={FileText} title={t("letters.empty")} description={t("letters.emptyText")} action={<LinkButton size="sm" href="/generator?mode=letter">{t("nav.generator")}</LinkButton>} />
               ) : (
                 <ul className="divide-y divide-line">
                   {letters.items.slice(0, 4).map((letter) => (

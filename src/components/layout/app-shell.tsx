@@ -33,7 +33,7 @@ import type { SessionUser } from "@/lib/types";
 
 const mainNav = [
   { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/generator", labelKey: "nav.generator", icon: Sparkles },
+  { href: "/generator?mode=letter", labelKey: "nav.generator", icon: Sparkles },
   { href: "/sjablonen", labelKey: "nav.templates", icon: BookOpenText },
   { href: "/brieven", labelKey: "nav.letters", icon: FileText },
   { href: "/agenda", labelKey: "nav.agenda", icon: CalendarDays },

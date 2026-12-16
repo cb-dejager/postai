@@ -12,7 +12,7 @@
       body { min-height: 100vh; min-height: 100svh; margin: 0; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
       main { width: min(100%, 440px); padding: 32px; border: 1px solid #e1dfeb; border-radius: 24px; background: #fff; box-shadow: 0 18px 48px -32px #30245266; }
       .brand { color: #5b32d6; font-size: 1.1rem; font-weight: 800; letter-spacing: -.03em; }
-      .icon { display: grid; width: 52px; height: 52px; margin: 28px 0 16px; place-items: center; border-radius: 16px; background: #f1edff; color: #5b32d6; font-size: 26px; }
+      .logo { display: block; width: 64px; height: 64px; margin: 26px auto 16px; object-fit: contain; }
       h1 { margin: 0; font-size: clamp(1.5rem, 7vw, 2rem); letter-spacing: -.04em; }
       p { color: #5f5d6c; line-height: 1.6; }
       a { display: inline-flex; min-height: 46px; margin-top: 10px; align-items: center; justify-content: center; border-radius: 12px; background: #5b32d6; padding: 0 18px; color: #fff; font-weight: 700; text-decoration: none; }
@@ -22,7 +22,7 @@
   <body>
     <main>
       <div class="brand">CollaBrains PostAI</div>
-      <div class="icon" aria-hidden="true">↗</div>
+      <img class="logo" src="/logo/collabrains-logo.png" alt="CollaBrains PostAI" width="64" height="64" />
       <h1 id="title">Je bent offline</h1>
       <p id="message">PostAI heeft een internetverbinding nodig om je account en brieven veilig op te halen. Je persoonlijke gegevens worden niet offline opgeslagen.</p>
       <a id="retry" href="/">Opnieuw proberen</a>

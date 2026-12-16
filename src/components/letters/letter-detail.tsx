@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n/provider";
 import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/modal";
 import { Button, Card, EmptyState, Field, IconButton, Input, Kicker, LinkButton, Skeleton } from "@/components/ui";
+import { RecipientAddress } from "@/components/ui/recipient-address";
 import { LetterStatusBadge } from "@/components/status-badges";
 import { DinA4Preview } from "@/components/letters/din-a4-preview";
 import { FormA4Preview } from "@/components/forms/form-a4-preview";
@@ -396,17 +397,18 @@ export function LetterDetail({ id, initialProfileId }: { id: string; initialProf
             {letter.kind === "form" ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t("field.recipientName")} htmlFor="detail-form-rcp-name">
-                    <Input id="detail-form-rcp-name" value={draft.recipientName} onChange={(e) => setDraft({ ...draft, recipientName: e.target.value })} maxLength={200} disabled={busy !== null} />
-                  </Field>
-                  <Field label={t("mail.to")} htmlFor="detail-form-rcp-email">
+                  <RecipientAddress
+                    idPrefix="detail-form-recipient"
+                    className="sm:col-span-2"
+                    label={t("field.recipientAddress")}
+                    value={{ name: draft.recipientName, line1: draft.recipientLine1, line2: draft.recipientLine2 }}
+                    onChange={(next) =>
+                      setDraft({ ...draft, recipientName: next.name, recipientLine1: next.line1, recipientLine2: next.line2 })
+                    }
+                    disabled={busy !== null}
+                  />
+                  <Field label={t("mail.to")} htmlFor="detail-form-rcp-email" className="sm:col-span-2">
                     <Input id="detail-form-rcp-email" type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} maxLength={255} disabled={busy !== null} />
-                  </Field>
-                  <Field label={t("field.recipientLine1")} htmlFor="detail-form-rcp-l1">
-                    <Input id="detail-form-rcp-l1" value={draft.recipientLine1} onChange={(e) => setDraft({ ...draft, recipientLine1: e.target.value })} maxLength={200} disabled={busy !== null} />
-                  </Field>
-                  <Field label={t("field.recipientLine2")} htmlFor="detail-form-rcp-l2">
-                    <Input id="detail-form-rcp-l2" value={draft.recipientLine2} onChange={(e) => setDraft({ ...draft, recipientLine2: e.target.value })} maxLength={200} disabled={busy !== null} />
                   </Field>
                 </div>
                 <FormFieldsEditor fields={fields} onChange={setFields} disabled={busy !== null} />

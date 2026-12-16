@@ -23,6 +23,7 @@ import {
 import { useI18n } from "@/i18n/provider";
 import { useToast } from "@/components/ui/toast";
 import { Button, Card, Field, Input, Kicker, Select, Textarea } from "@/components/ui";
+import { RecipientAddress } from "@/components/ui/recipient-address";
 import { CountryFlag } from "@/components/ui/flags";
 import { FormA4Preview } from "@/components/forms/form-a4-preview";
 import { FormFieldsEditor, type EditableFormField } from "@/components/forms/form-fields-editor";
@@ -609,33 +610,12 @@ export function FormFiller({
               <Card className="space-y-4 p-5 sm:p-6">
                 <h2 className="text-base font-semibold text-slate-950">{t("form.recipientTitle")}</h2>
                 <div className="grid gap-4">
-                  <Field label={t("field.recipientName")} htmlFor="form-rcp-name">
-                    <Input
-                      id="form-rcp-name"
-                      value={recipient.name}
-                      maxLength={200}
-                      placeholder="Vermieter GmbH"
-                      onChange={(e) => setRecipient({ ...recipient, name: e.target.value })}
-                    />
-                  </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label={t("field.recipientLine1")} htmlFor="form-rcp-l1">
-                      <Input
-                        id="form-rcp-l1"
-                        value={recipient.line1}
-                        maxLength={200}
-                        onChange={(e) => setRecipient({ ...recipient, line1: e.target.value })}
-                      />
-                    </Field>
-                    <Field label={t("field.recipientLine2")} htmlFor="form-rcp-l2">
-                      <Input
-                        id="form-rcp-l2"
-                        value={recipient.line2}
-                        maxLength={200}
-                        onChange={(e) => setRecipient({ ...recipient, line2: e.target.value })}
-                      />
-                    </Field>
-                  </div>
+                  <RecipientAddress
+                    idPrefix="form-recipient"
+                    label={t("field.recipientAddress")}
+                    value={{ name: recipient.name, line1: recipient.line1, line2: recipient.line2 }}
+                    onChange={(next) => setRecipient({ ...recipient, name: next.name, line1: next.line1, line2: next.line2 })}
+                  />
                   <Field label={t("mail.to")} htmlFor="form-rcp-email">
                     <Input
                       id="form-rcp-email"
