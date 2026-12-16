@@ -2,8 +2,8 @@
 
 ## 2026-12-16 — one-cb Ollama private bind verified
 
-- Operator ran the updated `zz-` helper successfully. Ollama bound to the one-cb NetBird IPv4, the GET-only `/api/version` check passed, and a fresh read-only inventory reported the API/models reachable via that interface. A second `--apply` did not change anything; it stopped because the managed drop-in already existed. No models were loaded, pulled, selected, or inferred; no firewall, NetBird policy, unrelated service, or PostAI setting changed.
-- The helper is being made idempotent: an exact existing managed drop-in that is last-loaded, has the desired effective OLLAMA_HOST, and passes listener/API checks should return `ALREADY_CONFIGURED` without restart. CBHQ002 host/container connectivity and model acceptance remain pending.
+- Operator ran the updated `zz-` helper successfully. Ollama bound to the one-cb NetBird IPv4, the GET-only `/api/version` check passed, and a fresh read-only inventory reported the API/models reachable via that interface. The idempotent rerun returned `RESULT=ALREADY_CONFIGURED` with no restart. No models were loaded, pulled, selected, or inferred; no firewall, NetBird policy, unrelated service, or PostAI setting changed.
+- CBHQ002 host/container connectivity and model acceptance remain pending. The approved small text-model candidate remains untested and unselected.
 
 ## 2026-12-16 — one-cb Ollama route preparation (no host changes)
 

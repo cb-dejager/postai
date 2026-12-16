@@ -2,11 +2,10 @@
 
 ## one-cb Ollama private route (2026-12-16; pending)
 
-1. The operator has successfully bound one-cb Ollama to the NetBird address; a read-only inventory confirms the API and model list are available over that interface. Do not rerun the old helper: its repeated-apply refusal made no changes. The updated code will make a verified existing configuration return `ALREADY_CONFIGURED` without restarting.
+1. one-cb Ollama is bound to the NetBird address; a read-only inventory confirms API/model-list access, and the idempotent rerun reported `ALREADY_CONFIGURED` without restarting. No further bind action is needed.
 2. On CBHQ002, run `scripts/postai-one-cb-connectivity-check.sh`. Continue only if both host and PostAI web container pass the GET-only probe; do not adjust Docker routing/firewall automatically if the container path fails.
-3. On CBHQ002, run `scripts/postai-one-cb-connectivity-check.sh`. Continue only if both host and PostAI web container pass the GET-only probe. Do not adjust Docker routing/firewall automatically if the container path fails.
-4. Test the existing small text candidate `qwen3:1.7b` with synthetic Dutch/German document text, schema output, repeated requests and memory measurements. It is not approved until quality, compatibility with Ollama 0.32.13, and capacity pass.
-5. Only after those checks, configure the existing PostAI Dokploy app's protected `OLLAMA_BASE_URL`/`OLLAMA_MODEL` values and use `/admin` to verify the selected provider. Keep local Compose Ollama profile off. Do not remove models or unrelated services to chase RAM; the live snapshot showed no model loaded and a small idle Ollama process.
+3. Then test `qwen3:1.7b` using synthetic Dutch/German inputs, schema output, repeated requests, and memory measurements. It remains unapproved until quality, compatibility with Ollama 0.32.13, and capacity pass.
+4. Only after those checks, configure the existing PostAI Dokploy app's protected `OLLAMA_BASE_URL`/`OLLAMA_MODEL` values and use `/admin` to verify the selected provider. Keep local Compose Ollama profile off. Do not remove models or unrelated services to chase RAM; the live snapshot showed no model loaded and a small idle Ollama process.
 
 ## Latest Phase 3 blockers (2026-12-15)
 

@@ -3,7 +3,7 @@
 ## 2026-12-16 — Verified private Ollama bind; make apply idempotent
 
 - Operator ran the polling helper successfully: Ollama reported listening on the one-cb NetBird IPv4 and `/api/version` GET passed. A subsequent read-only inventory confirmed models/API are reachable through that interface; no model inference or selection occurred.
-- A repeated `--apply` correctly made no changes but returned a confusing refusal because its managed drop-in already existed. Updated the helper to verify the exact managed file, drop-in priority, effective `OLLAMA_HOST`, listener and API, then report `ALREADY_CONFIGURED` without restarting.
+- A repeated `--apply` initially returned a confusing refusal because its managed drop-in already existed. The updated helper verified the exact managed file, drop-in priority, effective `OLLAMA_HOST`, listener and API, then returned `ALREADY_CONFIGURED` without restarting when the operator reran it.
 - The CBHQ002 host/container connectivity check and model/app acceptance remain pending.
 
 ## 2026-12-16 — Wait for Ollama's private listener before rollback
