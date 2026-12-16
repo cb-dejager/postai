@@ -1,5 +1,11 @@
 # PostAI project status
 
+## 2026-12-16 — one-cb Ollama route preparation (no host changes)
+
+- Operator supplied a read-only one-cb inventory: 4 CPU threads, 7.8 GiB RAM / 6.5 GiB available, 4 GiB swap / ~584 MiB used, 82 GiB root disk available, no GPU; native Ollama 0.32.13 active on loopback only. `ollama ps` showed no loaded model; systemd memory was ~12 MiB current / ~24 MiB peak. Installed models include `qwen3:1.7b`, a candidate only; no model was selected, loaded, removed, or inference-tested.
+- Operator confirmed the NetBird policy allows the intended CBHQ002 -> one-cb TCP/11434 flow. `scripts/postai-one-cb-ollama-netbird-bind.sh` is a guarded helper with read-only default and explicit apply; it was not run on the host. No host, Ollama, firewall, NetBird, Dokploy, or PostAI setting was changed by this work.
+- Next gates: run/inspect the helper's plan on one-cb, explicitly apply the NetBird-only bind if correct, then use the existing CBHQ002 host/container connectivity check. Do synthetic model structured-output and memory tests before selecting or configuring the model. Do not remove model files or unrelated services as RAM cleanup.
+
 ## 2026-12-15 — Phase 3 verification update (local only)
 
 - Active Arena branch: `arena/c1de9872-postai`, starting at `7119b140bdb3b19d03edc803596f74a1ca0a03da`. The remote `production-readiness` branch exists at that starting commit, but it is not the active branch. No branch switch, push, or deployment occurred; this verification record is committed locally on the active branch.
