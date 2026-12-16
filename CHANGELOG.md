@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Guarded one-cb Ollama private-bind helper (not run on host)
+
+- Added `scripts/postai-one-cb-ollama-netbird-bind.sh`. Its default mode is read-only; explicit `--apply --confirm-netbird-policy` writes one systemd drop-in to bind the existing native Ollama service to the verified private NetBird IPv4 only, restarts only `ollama.service`, then verifies the listener and GET-only API. It fails closed on wrong host, unexpected listener, loaded model, existing administrator drop-in, or wildcard exposure. It does not alter firewall/NetBird policy, models, PostAI/Dokploy, or other services.
+- Operator-provided one-cb inventory: Ollama 0.32.13, 4 CPU threads, 6.5 GiB available RAM, 82 GiB disk available, no GPU, loopback-only listener, and no loaded model (about 12 MiB current / 24 MiB peak service memory). No cleanup or model selection is justified by this snapshot; `qwen3:1.7b` remains an unvalidated candidate.
+- Operator confirmed the NetBird ACL permits CBHQ002 to one-cb TCP/11434. The helper has only been syntax/help/wrong-host-guard tested in the sandbox; it was not run on one-cb. App endpoint/provider configuration and model quality/capacity tests remain pending.
+
 ## 2026-12-15 — Phase 3 audit and verification (local only; release blocked)
 
 - The requested `AUDIT_REPORT.md` is not present in the checkout. Reviewed the checked-in project/deployment guidance and ran the project’s static checks, tests, production build, and local production-asset smoke checks. No reproducible application-code defect was identified, so no application source or test was changed.
