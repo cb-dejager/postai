@@ -1722,6 +1722,8 @@ export const messages = {
   },
   "cookie.link": { nl: "Lees meer in de cookieverklaring", de: "Mehr im Cookie-Hinweis lesen" },
   "cookie.accept": { nl: "Akkoord", de: "Akzeptieren" },
+  "auth.continueWithGoogle": { nl: "Doorgaan met Google", de: "Mit Google fortfahren" },
+  "auth.continueWithApple": { nl: "Doorgaan met Apple", de: "Mit Apple fortfahren" },
 "guest.yourDetails": { nl: "Jouw gegevens", de: "Ihre Daten" },
   "guest.senderNeeded": {
     nl: "Vul je naam en adres in om te kunnen invullen.",

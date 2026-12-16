@@ -31,6 +31,9 @@ export const users = pgTable("users", {
   plan: varchar("plan", { length: 20 }).notNull().default("free"),
   freeEmailsUsed: integer("free_emails_used").notNull().default(0),
   emailCredits: integer("email_credits").notNull().default(0),
+  /** OAuth providers: subject id as returned by Google / Apple (nullable). */
+  googleId: varchar("google_id", { length: 255 }).unique(),
+  appleId: varchar("apple_id", { length: 255 }).unique(),
   stripeSubscriptionId: varchar("stripe_subscription_id", {
     length: 255,
   }).unique(),
@@ -310,6 +313,13 @@ export const systemSettings = pgTable("system_settings", {
   smtpUser: varchar("smtp_user", { length: 255 }),
   smtpPass: text("smtp_pass"),
   mailFrom: varchar("mail_from", { length: 255 }),
+  googleClientId: varchar("google_client_id", { length: 255 }),
+  googleClientSecret: text("google_client_secret"),
+  appleClientId: varchar("apple_client_id", { length: 255 }),
+  appleTeamId: varchar("apple_team_id", { length: 64 }),
+  appleKeyId: varchar("apple_key_id", { length: 64 }),
+  /** Apple "Sign in with Apple" .p8 private key (stored encrypted). */
+  appleSecret: text("apple_secret"),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

@@ -42,6 +42,8 @@ export async function PATCH(req: Request) {
       "stripeSecretKey",
       "stripeWebhookSecret",
       "smtpPass",
+      "googleClientSecret",
+      "appleSecret",
     ] as const) {
       const value = data[key];
       if (value === undefined) continue;
