@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Remove host Node.js requirement from connectivity check
+
+- Operator ran the CBHQ002 connectivity check; it stopped safely before any network request because Node.js is not installed on the host. No host/container connectivity was measured and no settings changed. Host diagnostics showed no failed systemd units or recent OOM event, with 4.1 GiB available RAM but 1.6/2 GiB swap in use.
+- Updated the read-only check to use Python 3's standard library for the CBHQ002 host probe while retaining Node for the existing PostAI web container. Added CI syntax/help/wrong-host checks; mocked the Python GET probe locally.
+- Do not run model inference while swap use remains high. The updated connectivity check remains pending on CBHQ002.
+
 ## 2026-12-16 — Verified private Ollama bind; make apply idempotent
 
 - Operator ran the polling helper successfully: Ollama reported listening on the one-cb NetBird IPv4 and `/api/version` GET passed. A subsequent read-only inventory confirmed models/API are reachable through that interface; no model inference or selection occurred.
